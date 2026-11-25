@@ -1,0 +1,109 @@
+---
+title: kairo
+description: "kairo, the Kairo compiler driver: compiles .k files and C/C++ inputs, links with kld, and reports diagnostics, progress and statistics."
+---
+
+# kairo
+
+`kairo` is the compiler. It is written in Kairo, runs clang and lld in-process, and compiles and links in one command.
+
+```sh
+kairo --init my-app           # start a project
+kairo main.k -o main          # compile and link
+kairo --type-check-only main.k
+```
+
+## Common flags
+
+| Flag | Meaning |
+|---|---|
+| `--print-kairo-passes` | list Kairo's own optimisation passes (`spec-devirt`, `alloc-model`, `alloc-split`), where each runs, and whether it is on at the current `-O` |
+| `--disable-kairo-pass=<name>` | turn one of them off (repeatable); an unknown name is an error that lists the passes. `alloc-split` gives the global heap a path of its own through `@create` / `@destroy` (an allocation and its free that pick their allocator at run time), so LLVM removes an unused allocation and its free as it does for `malloc` / `free`; it runs above `-O0` and not under `-Os` / `-Oz`, and needs `alloc-model` on |
+| `-o <file>` | output name |
+| `-c`, `-S` | stop after the object / assembly |
+| `--emit=obj,asm,llvm-ir,llvm-bc` | choose the outputs. `obj` alone links; one other kind stops there and `-o` names that file; two or more kinds link only with `-o`, which names the executable, and the kinds are written beside it. Empty or repeated items change nothing (`obj,` is `obj`) |
+| `--emit-headers=<dir>` | write one C++ header per module ([Using Kairo in C++](/docs/language/c-cpp-exposing/)). A header that defines a `@relocatable` record carries a three-line `#if` / `#error` guard after `#pragma once`, so a compiler other than Clang refuses it. A module in an import cycle also gets `X.decl.hh` beside `X.hh`; a C++ file only ever includes `X.hh`. |
+| `-D NAME=VALUE` | defines the macro `NAME!`; C++ headers see `--cxx-define`, not `-D` |
+| `--type-check-only` | parse and check without generating code |
+| `--target=<triple>`, `--sysroot=<dir>`, `--freestanding`, `--native` | [cross-compilation and sysroots](/docs/language/c-cpp-toolchain/#cross-compilation) |
+| `--no-sysroot-build` | with `--target` and no installed or cached sysroot, refuse (`P009E`, exit 2) instead of building one with [ksys](/docs/toolchain/ksys/) |
+| `--sysroot-exact` | use `--sysroot` exactly as given: never substitute a bundled or cached sysroot for the target (what `ksys` itself relies on when it compiles the runtimes) |
+| `--print-runtimes-revision` | print the LLVM runtimes revision this compiler was built from, and exit |
+| `--progress=auto\|always\|never\|lines` | the build status line: parse, sema, then IR generation, optimisation, object emission and link, each with its own count and time |
+| `--sema-threads=N`, `--codegen-threads=N`, `--threads=N` | parallelism of type checking and code generation |
+| `--interface-pch=auto\|on\|off` | share precompiled Kairo interfaces between files |
+| `--cache-dir <dir>`, `--force-recompile` | [incremental compilation](/docs/language/c-cpp-toolchain/#incremental-compilation): unchanged files skip code generation |
+| `-finfer-purity` / `-fno-infer-purity` | infer `const` / `@pure` for functions that make no promise (on by default) |
+| `-fimplicit-conv` / `-fno-implicit-conv` | Kairo's implicit conversions ([Conversion Lattice](/docs/language/conversion-lattice/)); on by default. Applies to your files only: the builtin and std libraries always compile with the default rules |
+| `-funwind`, `-fcxx-implicit-conv` | apply to your own files only; the standard library always compiles without unwinding (every function is `nounwind`) and without C++ implicit conversions |
+| `-fcxx-implicit-conv` / `-fno-cxx-implicit-conv` | at a call into C++, apply the implicit conversions C++ would (one converting constructor or conversion operator; a string literal as its `const char[N]`); off by default, so such an argument needs ` as T` |
+| `-Wconst-self` | opt-in lint for methods that could take `const self` |
+| `--error-format=...`, `--explain <CODE>`, `--diag-show-ids` | diagnostics: `--explain` prints the long form of a code |
+| `--mcpu <cpu>`, `--march <cpu>`, `--mtune <cpu>` | the CPU to compile for and to tune for; each takes `native` for the host's CPU (`--mcpu native` is an error with `--target`; `--mtune native` is an error for a target of another architecture, any x86 counting as one). `--mcpu baseline` is the target's default CPU, see [Host CPU](#host-cpu) |
+| `--print-target-info` | print the target a compile with the same flags uses (triple, architecture, ABI, pointer width, endianness, object format, data layout and CPU, after `--target`, `--m32`/`--m64`, `--mcpu` and `--march`), and exit. The CPU line reads `CPU:` when `--mcpu` was given, `Host CPU:` (plus `Tune CPU:` when the tuning CPU differs) under the [host CPU default](#host-cpu), and `Default CPU:` otherwise |
+| `--fp-contract=on\|off\|fast` | floating-point contraction: `on` lets a multiply and an add within one expression fuse into one FMA, `off` rounds every operation on its own, `fast` fuses across statements too. The default is `on` where the target has a fused multiply-add (arm64, x86-64-v3 and up, any CPU with FMA) and `off` elsewhere. Given explicitly, it wins over `--fp-model` ([Compliance](/docs/compilence/#floating-point-ieee-754-2019)) |
+| `-fdelete-null-pointer-checks` / `-fno-delete-null-pointer-checks` | let the optimizer drop null checks after a dereference; off by default, so the checks are kept |
+| `--print-macros` | list the file's module-level macros; a macro defined in a block is not listed |
+| `--print-stats`, `-v` | timings, counts, and what each step did Also, in a build with an import cycle, the number of re-export fixpoint rounds |
+| `--init [dir]` | create a project in `dir` (default: the current directory) and exit; see [Starting a project](#starting-a-project) |
+| `--help`, `--help-hidden` | list the flags; `--help-hidden` adds internal and not-yet-implemented ones |
+
+On x86, `--march` names a CPU as `--mcpu` does, and an unknown one is an error (P006E) before compilation starts. `--print-ast=tree` lists a struct's and union's constructors and operators as well as its fields.
+
+## Host CPU
+
+With no `--target`, `--march` or `--mcpu`, `kairo` compiles for the machine it runs on. On x86-64 that is the highest x86-64 level the host has (x86-64-v2, v3 or v4: the level, not every feature of the CPU) tuned for the host's CPU unless `--mtune` names another; on arm64 it is `-mcpu=native`. `--target` builds, `--m32` / `--m64` builds for another architecture and other host architectures keep the target's default CPU.
+
+A binary built this way may not run on a CPU older than the build machine's. For a portable binary, build with `--mcpu baseline` (the target's default CPU on the host) or name a `--target`. `kcc` does not use the host default: it compiles for clang's default CPU unless `-march` or `-mcpu` is given.
+
+On an x86-64-v3 or later host the host default fuses `a * b + c` (see `--fp-contract` above), so a float result can differ in the last bit from a baseline build: `0.1 * 10.0 - 1.0` is 5.55e-17 fused and 0 unfused. `--fp-contract=off` gives the unfused result, and on x86-64 so does `--mcpu baseline`. Arm64 fuses at its baseline CPU too.
+
+## Starting a project
+
+`kairo --init my-app` creates a project in `my-app/` (created if it is missing); `kairo --init` alone uses the current directory. The project is named after the directory. Where the name has to be a Kairo identifier, every character other than a letter, a digit or `_` becomes `_`, and a leading digit gets a `_` in front: `my-app` is the library `my_app`.
+
+```
+my-app/
+  source/main.k        the program
+  include/module.k     the library my_app (`module my_app`; re-exports calc)
+  include/calc.k       the example: a reverse-Polish calculator
+  GETTING_STARTED.txt  what each file is, and how to build
+  .gitignore           build/
+  Makefile             make, make release, make run, make clean
+  build.cmd            the same four on Windows: build.cmd [debug|release|run|clean]
+```
+
+```sh
+cd my-app
+make run               # Windows: build.cmd run
+```
+
+```
+3 4 + 2 *  =>  14
+1 2 3  =>  error: an operator is missing
+2 x +  =>  error: unexpected 'x'
+```
+
+The builds write `build/debug/my-app` (`-O0 -g`) and `build/release/my-app` (`-O2`), keep their object cache in `build/cache`, and pass `-I include`, which is how `source/main.k` reaches the library as `import my_app::calc`. `KAIRO` names the compiler they run and `CACHE` the cache directory: `make run KAIRO=/opt/kairo/bin/kairo`. The Makefile is POSIX, so GNU make and BSD make both run it.
+
+`--init` never overwrites a file. It checks every file it would write first; if any of them already exists, it writes nothing, names that file in the error, and exits 1. A write that fails partway, for example into a directory you cannot write to, removes what it already wrote and the directories it created, so you never get half a project. The files come from the template the toolchain installs in `<install>/share/kairo/templates/exe/`.
+
+## Targets and sysroots
+
+`--target=<triple>` compiles for another platform. The first time you name a target whose sysroot is neither shipped in the install (`<install>/sysroot/`) nor already cached, `kairo` builds it in-process from the sources the toolchain ships and prints `building sysroot for <name>, first time only`. Later builds reuse the cached root. `--sysroot=<dir>` names a root you already have, `--freestanding` compiles without one, and `--no-sysroot-build` turns the automatic build into an error. A failed build is `P010E` (exit 3); a refusal is `P009E` (exit 2). The `*-apple-macosx` and `*-windows-msvc` targets need your own SDK and are never built this way ([ksys](/docs/toolchain/ksys/#targets-that-need-your-sdk)). Target names, including the glibc version suffix (`x86_64-linux-gnu.2.17`), the cache and `KAIRO_SYSROOT_CACHE` are on the [ksys](/docs/toolchain/ksys/) page.
+
+Pretty diagnostics show the location as `file:line:col`. On a terminal a build prints a single status line (`parse`, `sema`, `codegen` with counts) that disappears before any diagnostic appears.
+
+`kairo` finds its standard library, runtime and clang resources relative to its own location, so an unpacked release runs without flags. `python3 build.py` stages the same layout when building from source ([Installation](/docs/install/#building-from-source)). See also [kcc](/docs/toolchain/kcc/), [ksys](/docs/toolchain/ksys/), [kld](/docs/toolchain/kld/) and [kfmt](/docs/toolchain/kfmt/).
+
+A file inside a copy of the builtin or standard library, such as `Lib/std/io.k` of a source checkout, is checked against the copy it is in, and the directory beside it that holds the other library is used too, so `cd Lib && kairo std/io.k --type-check-only` uses the checkout as a whole. `--builtins-dir` and `--std-dir` still override, and a file outside every library uses the installed copies.
+
+### Move checking across C++
+
+- `--print-unchecked-assumptions` prints, per file, each C++ call the move checker could not inspect: `main.k:201:5: unchecked assumption: 'getline' is assumed not to move out of 'f': its body is not visible`.
+- `-fstrict-cxx-moves` (on by default) takes those calls at their worst: the argument is moved-from after the call. `-fno-strict-cxx-moves` borrows instead, on a listed assumption. It applies to your files, not to the libraries; calls into the toolchain's C++ standard library borrow under either setting.
+
+### Checking clang against Kairo
+
+- `-fsema-agreement`: report (warning I012W) each call that clang bound to a different declaration than Kairo chose, or found by a different lookup. The check covers each file, the shared interface PCH and Kairo files included from C++. Findings are kept with cached objects and shown again on later builds. The check itself always runs; without this flag a release compiler only counts. `-fno-sema-agreement` turns the check off.
+- `-fsema-agreement-repair` / `-fno-sema-agreement-repair`: point such a call at Kairo's declaration when the two have the same type (on).

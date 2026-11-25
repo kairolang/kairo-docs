@@ -1,0 +1,102 @@
+---
+title: Kairo Documentation
+sidebarLabel: Docs Home
+seoTitle: "Kairo Documentation: Language, Toolchain & Standard Library"
+description: "Kairo documentation: reading paths for newcomers and C++ developers, the language reference by topic, the standard library, the toolchain and project status."
+template: hub
+---
+
+{/* Docs home. Components: src/components/docs/hub/ (props in each file's header). */}
+
+<AnchorForward to="/docs/welcome/" anchors={['kairo', 'why-kairo', 'at-a-glance', 'status', 'next-steps']} />
+
+<HubHero path="~/docs" command="man kairo" art="DOCS" subtitle="the language, the toolchain, the standard library · 0.3.0 reference">
+
+# Kairo Documentation
+
+</HubHero>
+
+<HubSearch />
+
+<HubNotice>
+0.3.0, a self-hosted release: the compiler is written in Kairo and compiles itself. syntax and the standard library may change before 1.0. [install](/docs/install/) · [what's compiled today](/docs/status/)
+</HubNotice>
+
+<HubSection n={1} title="Pick a path" id="paths">
+<HubGrid cols={3}>
+<PathCard title="new to kairo" kicker="start here">
+
+1. [welcome](/docs/welcome/)
+2. [install](/docs/install/)
+3. [philosophy](/docs/philosophy/)
+4. [example: http server](/docs/examples/http-server/)
+
+</PathCard>
+<PathCard title="coming from c++" kicker="interop">
+
+1. [interop overview](/docs/language/c-cpp/)
+2. [calling c++](/docs/language/c-cpp-calling/)
+3. [using kairo in c++](/docs/language/c-cpp-exposing/)
+4. [abi contract](/docs/language/c-cpp-abi/)
+
+</PathCard>
+<PathCard title="looking it up" kicker="reference">
+
+- [language map](#language)
+- [std library](#std)
+- [core library](#core)
+- [toolchain](#toolchain)
+- <HubSearch inline>search everything</HubSearch>
+
+</PathCard>
+</HubGrid>
+</HubSection>
+
+<HubSection n={2} title="The language" id="language" href="/docs/language/" more="all pages, described">
+<LanguageMap />
+</HubSection>
+
+<HubSection n={3} title="Library & tools" id="library">
+<HubGrid cols={2}>
+<HubCard title="std" kicker="standard library" id="std">
+<ModuleIndex base="library/std" />
+</HubCard>
+<HubCard title="core" kicker="core library (prelude)" id="core">
+<ModuleIndex base="library/core" />
+</HubCard>
+<HubCard title="toolchain" kicker="commands" id="toolchain">
+
+- [kbld](/docs/toolchain/kbld/) build system
+- [kpkg](/docs/toolchain/kpkg/) package manager
+- [kfmt](/docs/toolchain/kfmt/) code formatter
+- [kld](/docs/toolchain/kld/) linker driver
+- [ksys](/docs/toolchain/ksys/) sysroot generator
+- [kals](/docs/toolchain/kals/) language server
+- [kcc](/docs/language/c-cpp-toolchain/) drivers & cross-compilation
+
+</HubCard>
+</HubGrid>
+</HubSection>
+
+<HubSection n={4} title="Project" id="project">
+<HubGrid cols={3}>
+<HubCard title="recently updated" kicker="git log">
+<RecentlyUpdated count={5} />
+</HubCard>
+<StatusCard title="status" kicker="compiler" items={[{ state: 'ok', label: '0.3.0, self-hosted' }, { state: 'ok', label: 'prebuilt packages for 14 hosts, 48 cross targets' }, { state: 'wip', label: 'tether (stage 2)' }]}>
+
+- [what's compiled](/docs/status/)
+- [compiler compliance](/docs/compilence/)
+
+</StatusCard>
+<HubCard title="elsewhere" kicker="links">
+
+- [blog](/blog/)
+- [ksf](/ksf/)
+- [contributors](/contributors/)
+- [github](https://github.com/kairolang/kairo)
+- [report issue](https://github.com/kairolang/kairo/issues)
+
+</HubCard>
+</HubGrid>
+</HubSection>

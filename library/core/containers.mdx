@@ -1,0 +1,216 @@
+---
+title: "Containers"
+description: "Vector, HashMap, HashSet, slices and the Hash interface."
+sidebarLabel: "Containers"
+order: 1
+---
+
+Vector, HashMap, HashSet, slices and the Hash interface.
+
+`string`, `[T]` (`Vector<T>`), `{K: V}` (`HashMap<K, V>`) and `{T}` (`HashSet<T>`) are move-only: `var b = a` moves `a`, and a later use of `a` is an error. `a.copy()` is the explicit duplicate; it needs the element, key and value types to be `Copyable`. A slice `[T;]` is a two-word view and copies freely.
+
+## Contents
+
+| Name | Summary |
+| --- | --- |
+| [`Hash`](#hash) | The requirement on a map key or set element. |
+| [`Hasher`](#hasher) | The state a `Hash` implementation feeds. |
+| [`Slice`](#slice) | A view of contiguous elements, `[T;]`. |
+| [`Vector`](#vector) | A growable array, `[T]`. |
+| [`HashMap`](#hashmap) | An insertion-ordered hash map, `{K: V}`. |
+| [`HashSet`](#hashset) | An insertion-ordered hash set, `{T}`. |
+
+## `Hash`
+
+```kairo
+interface Hash derives Eq {
+    fn hash(const self, @inout h: Hasher)
+}
+```
+
+The requirements for a `{K: V}` key or a `{T}` element: a hash and an equality consistent with it. If `a == b`, both feed the same bytes to the hasher. `hash` does not return a value: it feeds the key's state into `h`, and the container calls `finish()`.
+
+The integer types (including `u128` and `i128`, which feed both 64-bit halves), `bool`, `char` and `string` implement `Hash`. `f32` and `f64` do not: a NaN is unequal to itself, so a float cannot be a key. A key type implements the interface like any type does:
+
+```kairo
+class Point impl Hash {
+    var x: i32
+    var y: i32
+
+    fn hash(const self, @inout h: Hasher) {
+        self.x.hash(&h)
+        self.y.hash(&h)
+    }
+
+    fn op == (const self, const other: Point) -> bool {
+        return self.x == other.x && self.y == other.y
+    }
+}
+
+var visits: {Point: i32} = {}
+```
+
+## `Hasher`
+
+```kairo
+class Hasher
+```
+
+The hash state a `Hash` implementation writes into. A container seeds it, so hash values are not stable across runs; iteration order is the insertion order and does not depend on them.
+
+| Member | Meaning |
+| --- | --- |
+| `Hasher(seed: u64)` | A hasher with the given seed. |
+| `write(b: [const u8;])` | Mixes in the bytes and their count, so `("ab", "c")` and `("a", "bc")` differ. |
+| `write_u64(v: u64)` | Mixes in one 64-bit value. |
+| `write_usize(v: usize)` | Mixes in one `usize`. |
+| `finish() -> u64` | The hash of everything written. |
+
+## `Slice`
+
+```kairo
+class <T> Slice
+```
+
+`[T;]` is a pointer and a length. `[const T;]` is the read-only form. Indexing is bounds-checked and traps. `v[a..b]`, `v[a..]` and `v[..b]` are slices of a vector or slice (`[const T;]` through a read-only receiver).
+
+| Member | Meaning |
+| --- | --- |
+| `size()`, `is_empty()` | Element count; whether it is zero. |
+| `data()`, `begin()`, `end()` | `*const T?` to the first element, and to one past the last. |
+| `get(i)`, `at(i)` | `*const T?`, null out of range; `at` counts a negative index from the end. |
+| `get_mut(i)`, `data_mut()` | The `*T?` forms for a mutable slice. |
+| `first()`, `last()` | `*const T?`: null when empty. |
+| `split_at(i)`, `split_at_mut(i)` | Two slices. |
+| `windows(n)`, `chunks(n)` | Generators of slices. |
+| `iter()`, `iter_mut()` | Double-ended, sized iterators. |
+| `swap(i, j)`, `reverse()`, `rotate(n)`, `fill(v)` | In-place changes of a mutable slice. |
+| `sort()`, `sort_unstable()`, `sort_by(cmp)`, `sort_by_key(key)` | Sorting; `sort` is stable. |
+| `partition_point(pred)` | The index where `pred` stops holding. |
+| `contains(v)`, `x in s`, `index_of(v)`, `last_index_of(v)`, `starts_with(p)`, `ends_with(p)`, `==` | For `T impl Eq`. |
+| `is_sorted()`, `binary_search(v)` | For `T impl Ord`; `binary_search` returns `(found, index)`. |
+| `to_owned()` | A new `[T]` copy of the elements, for `T impl Copyable`. |
+
+## `Vector`
+
+```kairo
+class <T> Vector
+```
+
+A growable array. `[T]` is `Vector<T>`, and `[a, b, c]` builds one; a literal of move-only elements moves them in. A vector is two words, and its slice members (`size`, `first`, `last`, `data`, `sort`, `iter`, ...) are reached directly: `v.sort()`. `v[i]` traps out of range. Growing or removing invalidates pointers into the vector.
+
+`Vector` implements `Default` (an empty vector) and `FromIterator`.
+
+| Member | Meaning |
+| --- | --- |
+| `with_capacity(n)` | An empty vector with room for `n` elements. |
+| `with_len(n)` | `n` default elements, for `T impl Default`. |
+| `filled(n, v)` | `n` copies of `v`, for `T impl Copyable`. |
+| `[T]::from_slice(s)` | A vector holding a copy of the slice `s`, for `T impl Copyable`. |
+| `size()`, `is_empty()`, `capacity()` | Length, emptiness, allocated room. |
+| `reserve(n)`, `shrink_to_fit()` | Capacity control. |
+| `push(v)` | Appends `v`. |
+| `pop()` | Removes and returns the last element as `T?`; null when empty. |
+| `first()`, `last()` | `*const T?` to the first or last element; null when empty. |
+| `insert(i, v)` | Inserts `v` at `i`, shifting the rest up. |
+| `remove(i)`, `swap_remove(i)` | Removes and returns element `i` (traps out of range); `swap_remove` moves the last element into its place. |
+| `drain(r)` | A double-ended iterator that removes the range `r` (`v.drain(0..2)`). |
+| `append(other)` | Moves all of `other` onto the end. |
+| `extend_from(s)` | Appends copies of the slice `s`. |
+| `retain(keep)`, `dedup()` | Keeps the elements `keep` accepts; collapses equal neighbours (`T impl Eq`). |
+| `truncate(n)`, `clear()` | Drops elements. |
+| `resize(n)`, `resize(n, v)` | Grows with default elements or copies of `v`, or shrinks. |
+| `x in v` | Membership, for `T impl Eq`. |
+| `copy()` | A deep copy, for `T impl Copyable`. |
+
+**Example**
+
+```kairo
+var v: [i32] = [1, 2, 3]
+v.push(4)
+var top? = v.pop()           // 4
+var w = [i32]::from_slice(v) // a copy; v is still usable
+var c = v.copy()
+```
+
+## `HashMap`
+
+```kairo
+class <K impl Hash, V> HashMap
+```
+
+A hash map from `K` to `V`. `{K: V}` is `HashMap<K, V>`, and `{k: v, ...}` builds one; a repeated key keeps its first place and takes its last value. Entries are stored in insertion order, so iteration order is deterministic. `K` implements `Hash`. `HashMap` implements `Default` (an empty map) and `FromIterator`.
+
+`m[k]` reads and traps when the key is missing. `m[k] = v` replaces the value or inserts the entry. `m[k] += x` inserts `V`'s default on a miss, so it needs `V impl Default`.
+
+Any insert may move every entry and any removal moves at least one: a pointer from `get`, `[]` or an iteration is good until the next insert or removal. Do not insert or remove during `for ... in m`.
+
+| Member | Meaning |
+| --- | --- |
+| `with_capacity(n)`, `reserve(n)`, `shrink_to_fit()` | Capacity control. |
+| `size()`, `is_empty()`, `capacity()` | Count, emptiness, allocated room. |
+| `get(k)` | `*const V?`: null when the key is missing. |
+| `get_mut(k)` | `*V?`: the writable form. |
+| `get_entry(k)` | `*const MapEntry<K, V>?`. |
+| `contains(k)`, `k in m` | Whether the key is present. |
+| `first()`, `last()` | The first or last `MapEntry`, or null. |
+| `insert(k, v)` | Inserts or replaces; returns the replaced value as `V?`. |
+| `insert_new(k, v)` | Inserts only if `k` is absent: null on success, or `v` back (as `V?`) when the key exists, whose value stays as it was. |
+| `try_insert(k, v)` | Inserts only if `k` is absent and returns a `*V` to the stored value; raises `KeyExists` when the key exists, whose value stays as it was (`v` is dropped). |
+| `get_or_insert(k, v)`, `get_or_insert_with(k, make)` | A `*V` to the existing value or the one just inserted. |
+| `get_or_default(k)` | The same, inserting `V`'s default; needs `V impl Default`. |
+| `get_or(k, fallback)` | A copy of the value, or `fallback`; needs `V impl Copyable`. |
+| `swap_remove(k)` | Removes the key and returns its value as `V?`; the last entry takes its place. |
+| `shift_remove(k)` | The same, keeping the order of the rest (O(n)). |
+| `pop()` | Removes the last entry as `(K, V)?`. |
+| `retain(keep)`, `merge(other, resolve)`, `clear()` | Bulk changes. |
+| `keys()`, `values()`, `values_mut()`, `entries()` | Iteration. `for (k, v) in m` yields `(*const K, *V)`. |
+| `from_slice(items)`, `extend_from(items)` | From a slice of `(K, V)` pairs, copying; needs `K` and `V` `Copyable`. |
+| `copy()` | A deep copy, for `K` and `V` `Copyable`. |
+
+`MapEntry<K, V>` has the public fields `key` and `value`. Do not change `key` through a pointer from the map: the index is keyed on it.
+
+**Example**
+
+```kairo
+var m: {string: i32} = {}
+m["a"] = 1
+m["a"] += 2
+var old? = m.insert("b", 5)   // null: "b" was new
+var *p? = m.get("a")          // *p == 3
+var gone? = m.swap_remove("b")
+```
+
+## `HashSet`
+
+```kairo
+class <T impl Hash> HashSet
+```
+
+A hash set of `T`. `{T}` is `HashSet<T>`, and `{a, b, ...}` builds one; a repeated element keeps its first place. Elements are stored in insertion order. The invalidation rules are `HashMap`'s. `HashSet` implements `Default` and `FromIterator`.
+
+| Member | Meaning |
+| --- | --- |
+| `with_capacity(n)`, `reserve(n)`, `shrink_to_fit()` | Capacity control. |
+| `size()`, `is_empty()`, `capacity()` | Count, emptiness, allocated room. |
+| `insert(x)` | Adds `x`; returns whether it was new. |
+| `replace(x)` | Adds `x`, returning the equal element it replaced as `T?`. |
+| `contains(x)`, `x in s` | Membership. |
+| `get(x)`, `first()`, `last()` | `*const T?`. |
+| `swap_remove(x)`, `shift_remove(x)` | Removes `x` and returns whether it was present; `shift_remove` keeps the order of the rest. |
+| `take(x)`, `pop()` | Removes and returns an element as `T?`. |
+| `retain(keep)`, `clear()` | Bulk changes. |
+| `items()` | The elements as `[const T;]`. |
+| `set_union(o)`, `set_intersection(o)`, `set_difference(o)`, `set_xor(o)` | Generators of the elements of the result. |
+| `&=`, `-=`, `\|=`, `^=` | In-place set operations; `\|=` and `^=` copy elements and need `T impl Copyable`. |
+| `is_subset(o)`, `is_superset(o)`, `is_disjoint(o)`, `==` | Comparisons. |
+| `from_slice(items)`, `extend_from(items)` | From a slice, copying; needs `T impl Copyable`. |
+| `copy()` | A deep copy, for `T impl Copyable`. |
+
+**Example**
+
+```kairo
+var s: {i32} = {1, 2, 3}
+var fresh = s.insert(2)   // false: already present
+var n = s.size()
+```
