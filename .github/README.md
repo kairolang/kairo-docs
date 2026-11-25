@@ -15,7 +15,7 @@ that can build the compiler from source.
 
 ## Previewing a change
 
-With a checkout of the website next to this one, run the website's dev server
+Maintainers with a checkout of the website repository run its dev server
 against this working copy, uncommitted edits included:
 
 ```sh
