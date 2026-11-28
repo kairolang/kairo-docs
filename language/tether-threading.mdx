@@ -1,6 +1,6 @@
 ---
 title: Threading
-description: "Tether's threading analysis: strict mode inside a task's extent, the race-freedom rule set, and sharing syntax for closures and async functions."
+description: "Tether's threading analysis: strict mode inside a task's extent, the race-freedom rule set, and sharing syntax for closures and async functions, analysis levels, and thread crossing through C and C++ calls."
 group: memory
 order: 34
 parent: tether
@@ -16,15 +16,51 @@ This is what makes static race-freedom tractable. Within Kairo code, every concu
 > The synchronization primitives that establish happens-before depend on Kairo's concurrency runtime, which is not yet finalized. The
 > **analysis shape below is fixed**; the runtime seam is marked where it occurs. A synchronization primitive, when it lands, is anything that injects a happens-before edge Tether can observe; crossing one re-permits an otherwise-forbidden access.
 
+## Analysis level: `@relaxed` and `@strict`
+
+Every declaration is analyzed at one of two levels, set by a Tether-only attribute. The attributes change how Tether checks the declaration and nothing about how it is called, laid out or compiled. Both apply to any declaration: a function, a variable, a class.
+
+- **`@relaxed`** is the default. Every epoch check runs (the Tier-R fallback is available), and multiple mutable aliases to one allocation are allowed wherever Tether proves them safe.
+- **`@strict`** puts the declaration under [strict mode](#strict-mode): the allocations involved are shared allocations, the [rule set](#the-rule-set) applies, and there is no Tier-R fallback for shared mutable state.
+
+```kairo
+@strict fn worker(state: *Queue) { }     // body analyzed in strict mode
+@relaxed fn local_only(buf: *Buffer) { } // the default, written out
+```
+
+`async` implies `@strict`. It also changes the function's type so its result is a future the threading runtime can `spawn` and `await`. `@strict` is the first half without the second: the strict analysis with an ordinary signature.
+
+Tether lowers a declaration from `@relaxed` to `@strict` on its own when it finds it can be reached from a thread Kairo did not create. The declaration is not rejected for being suspect; it is checked at the stricter level, and only an actual violation of the rule set is an error.
+
 ## Entry from C and C++
 
 Threads that C or C++ creates are invisible to Tether: `std::thread`, a thread pool, a networking library invoking a callback. Any Kairo function C++ can reach is therefore treated as **possibly entered from an unknown thread**. That covers:
 
 - a function [exposed to C/C++](/docs/language/c-cpp-exposing/)
-- a function value or closure passed out to C++
 - a method that overrides a C++ virtual
 
 For such an entry point, every global, `static`, and captured allocation it can reach is a shared allocation for the whole program, analyzed under the rules below with no `await` to end the extent. The alternative is to declare the function single-threaded as a stated contract (it is only ever entered from one thread). That contract is an assumption Tether cannot check: it is listed among the build's unchecked assumptions rather than proven.
+
+### Callables and aliases passed into C and C++
+
+A function value, closure, or pointer passed as an argument to a C or C++ call is a separate case, because Tether can often see the callee. The obligation is inverted: Tether does not try to detect that the callee starts a thread. It tries to prove the argument stays **thread-local** for that call, and treats everything it cannot prove as **crossing**.
+
+Per argument that carries a callable or an alias:
+
+1. **The callee has a summary** (an `.amt` entry, a shipped contract, or an annotation on the import): the summary decides.
+2. **The callee's body is visible** (a header template, an inline function, a library built from source): Tether [walks it](/docs/language/tether-internals/#walking-a-c-body). The argument is thread-local if neither it nor anything loaded through it reaches a sink.
+3. **The callee is only a declaration**: crossing.
+
+`std::sort` with a comparator is thread-local by rule 2. `std::thread`, a thread pool's `enqueue`, and any callback registered with a precompiled library are crossing, by rule 2 or rule 3. No library is special-cased: known thread-creation functions only make the diagnostic more specific.
+
+What crossing means:
+
+| Argument | Effect |
+|---|---|
+| Function value or closure | Tether lowers it to `@strict` and analyzes its body in strict mode with no `await` to end the extent. Violations are the ordinary strict-mode errors, reported with the call that made the function cross. |
+| Pointer to an allocation the caller can still reach | The allocation must be read-only for the rest of the program or guarded by a synchronization primitive. Otherwise it is a hard error; the call needs `unsafe`. |
+
+A crossing verdict that is too conservative costs strictness, never soundness: a function checked `@strict` is still correct when it runs on the calling thread. To lift the verdict for a callee Tether cannot see, annotate the import as non-crossing. That is a stated contract Tether cannot check, recorded in the build's [unchecked assumptions](/docs/language/tether-internals/#unchecked-assumptions). A thread-local verdict reached by walking a C++ body is recorded there too.
 
 ## Strict mode
 

@@ -269,7 +269,7 @@ const pp: *const *i32 = &p
 
 ## Smart Pointer Promotion
 
-[Tether](/docs/language/tether-promotion/) analyzes pointer usage and determines when a safe pointer needs smart pointer ownership semantics. In **debug** builds it performs the promotion and warns; in **release** builds the same situation is a hard error naming the type to annotate. The smart pointer types are compiler intrinsics exposed through the standard library:
+[Tether](/docs/language/tether-promotion/) analyzes pointer usage and determines when a safe pointer needs smart pointer ownership semantics. That situation is a hard error naming the type to annotate, in every build mode. Under `-ftether-writes` Tether performs the promotion in the compiled program and warns. The smart pointer types are compiler intrinsics exposed through the standard library:
 
 | Type | Description |
 |---|---|
@@ -283,14 +283,13 @@ Tether picks the smart pointer type from how the pointer is used across the prog
 fn make_config() -> *Config {
     var *cfg = @create Config(8080)
     return cfg
-    // debug: promote cfg -> std::Unique<Config>
-    // release: error, annotate the return type
+    // error: cfg escapes with a single owner; fix: -> std::Unique<Config>
 }
 ```
 
-If Tether cannot determine a safe promotion path (e.g., the pointer escapes in a way that prevents tracking), it emits a compile error in both modes rather than allowing unsafe behavior.
+If Tether cannot determine a safe promotion path (e.g., the pointer escapes in a way that prevents tracking), it emits a compile error, with or without `-ftether-writes`, rather than allowing unsafe behavior.
 
-Release code spells the smart pointer type explicitly, which is also how you override Tether's choice in debug:
+Spelling the smart pointer type explicitly is the fix, and it is also how you choose a different type than the one Tether would pick:
 
 ```kairo
 var ptr: std::Unique<Config> = @create Config(8080)

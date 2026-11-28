@@ -44,6 +44,9 @@ A built-in attribute is one the compiler handles itself, with no `macro @name` d
 | [`@free`, `@resize`, `@resize_in_place`, `@try_resize_in_place`](#the-allocation-attributes) | expression | `size:`, `new_size:`, `align:`, `in: A` | Free or resize a block |
 | [`@set_scoped_allocator(A)`](#set_scoped_allocator) | function, block, class, struct | `A`: an allocator type | Allocations in the body (or the object) come from `A` |
 | [`@cxx::new`, `@cxx::delete`](#cxxnew-and-cxxdelete) | expression | none | C++'s own `new` and `delete` |
+| [`@export("name")`](#export) | free function | one string: a C identifier | Also define the function as the C function `name`; on WebAssembly, export it under `name` |
+| [`@strict`](#strict-and-relaxed) | any declaration | none | Not implemented: rejected as an unknown attribute (SC145E). Planned: Tether analyzes it in strict mode |
+| [`@relaxed`](#strict-and-relaxed) | any declaration | none | Not implemented: rejected as an unknown attribute (SC145E). Planned: Tether analyzes it at the default level (all epoch checks, proven-safe mutable aliasing) |
 | [`@set_global_allocator(A)`](#set_global_allocator) | a line of its own at file scope | `A`: an allocator type | The program's global allocator is `A` |
 
 An attribute written where it does not apply is an error that says where it does, with a fix-it that removes it. An attribute that takes no arguments rejects one (SC144E).
@@ -532,7 +535,7 @@ fn main() -> i32 {
 }
 ```
 
-**Changed in 0.3.0.** `@resize_in_place` is the `bool` form that was `@try_resize`, and `@try_create` raises `AllocError` where it returned null.
+`@resize_in_place` is the `bool` form (code written for 0.2 renames `@try_resize` to it), and `@try_create` raises `AllocError` instead of returning null.
 
 See [Heap Allocation](/docs/language/pointers/#heap-allocation) and [Allocators](/docs/language/allocators/).
 
@@ -605,6 +608,58 @@ fn main() -> i32 {
 ```
 
 `@cxx::new T(args)` and `@cxx::new [T; n]` give an `unsafe *T`; `@cxx::delete p` and `@cxx::delete [] p` free it. See [C++ memory](/docs/language/c-cpp-memory/#memory-that-belongs-to-c-cxxnew-and-cxxdelete) for the pairing rules.
+
+### `@export`
+
+`@export("name")` gives a function a C name: the function is also defined as the C function `name`, unmangled, which C code and a linker script can call by that name. On a WebAssembly target the function is also exported from the module under `name`, so JavaScript calls it as `instance.exports.name`.
+
+```kairo
+@export("render")
+pub fn render(n: i32) -> i32 {
+    return n * 2
+}
+```
+
+```c
+int render(int n);       // a C caller's declaration
+```
+
+The function keeps its Kairo name and its module path: Kairo code still calls `render` (or `dom::render` from another module), and C++ code that includes the module's header still sees it in its namespace. The C function is added beside it and calls it. Its visibility does not matter: a `priv` function can be exported. The export is in the object file, so a module compiled with `-c` and linked later is exported too.
+
+The exported function must have a C signature:
+
+- a free function with a body, not generic, `eval` or `async`, that cannot panic, and not `main`;
+- every parameter passed by value (no `@inout`, `@move` or variadic parameter);
+- every parameter and the result a C type: `bool`, an integer of at most 64 bits, `f32`, `f64`, a pointer, an `unsafe fn` pointer or a plain enum. A string, a slice, a nullable, a tuple, a class or a struct is not one: pass a pointer and a length instead.
+
+`name` is one string literal that is a C identifier, and does not begin with `__kairo_`. The errors:
+
+| Error | When |
+|---|---|
+| SC143E | on anything but a free function (a method, a static member, a variable), on a function with no body, on `main` |
+| SC144E | `name` is not one plain string literal, is not a C identifier (the fix-it offers one), or begins with `__kairo_`; or a second `@export` on one function |
+| SC369E | the function is generic, `eval` or `async`, can panic, or has a parameter or result that is not a C type |
+| SC370E | another `@export` in the same file has the same name, or an `ffi "c"` function the file defines already has it |
+
+An `ffi "c"` function the file defines already has its own name as its C symbol; `@export` with that same name only adds the WebAssembly export. The same name exported from two files is a duplicate-symbol error at the link.
+
+See [Using Kairo in C++](/docs/language/c-cpp-exposing/#c-names-export) and, for WebAssembly, [Kairo in the browser](/docs/toolchain/kairo/#kairo-in-the-browser).
+
+## Tether analysis level
+
+### `@strict` and `@relaxed`
+
+> [!WARNING]
+> Tether is not yet implemented. The current compiler is **Stage 1**; Tether development begins at **Stage 2**. These attributes describe the intended design.
+
+Neither attribute is implemented: the compiler rejects `@strict` and `@relaxed` as unknown attributes (SC145E), with a fix-it that removes them. The table below is the planned meaning.
+
+| Attribute | Effect | Applies to |
+|---|---|---|
+| `@strict` | Tether analyzes the declaration in strict mode | Any declaration |
+| `@relaxed` | Tether analyzes the declaration at the default level: every epoch check, and mutable aliasing wherever Tether proves it safe | Any declaration |
+
+Both attributes change how Tether checks the declaration and nothing about how it is called, laid out or compiled. See [Analysis level](/docs/language/tether-threading/#analysis-level-relaxed-and-strict) for what each level means and when Tether lowers a declaration to `@strict` on its own.
 
 ## Other
 
