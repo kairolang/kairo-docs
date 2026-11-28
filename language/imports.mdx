@@ -88,14 +88,14 @@ import module::net::socket        // project/net/socket.k
 Older compilers looked for a plain `import Foo` beside the importing file first. A plain import that no library or search directory answers, but that finds `Foo` beside the importing file, still resolves to that file, but reports an error (R068E) with a fix-it that inserts `self::`:
 
 ```
-app/main.k:1:8: error [R068E]: 'util' is not in any library or search directory; it is the file beside this one, which a plain import no longer reaches: write 'self::util'
+app/main.k:1:8: error [R068E]: 'util' is not in any library or search directory; it is the file beside this one, which a plain import does not reach: write 'self::util'
 ```
 
 The fallback exists only so one stale line does not cascade into unresolved-name errors. When a library or search directory does hold `Foo`, the plain import resolves there and the file beside the importer is ignored.
 
-### Removed: `import module Foo`
+### Not a form: `import module Foo`
 
-`import module Foo` (with a space) forced the library form, `Foo/module.k`. It is removed: now that `Foo.k` and `Foo/module.k` in one place are an error, nothing is left to force. Writing it is an error (S089E) with a fix-it that deletes `module`; then choose the form for where `Foo` is (`import Foo`, `import self::Foo` or `import module::Foo`). Do not confuse it with `import module::Foo`, written with `::`, which anchors at the module root.
+`import module Foo` (with a space) is not a form of import: `Foo.k` and `Foo/module.k` in one place are an error, so nothing needs forcing. Writing it is an error (S089E) with a fix-it that deletes `module`; then choose the form for where `Foo` is (`import Foo`, `import self::Foo` or `import module::Foo`). Do not confuse it with `import module::Foo`, written with `::`, which anchors at the module root.
 
 ## Visibility on Imports
 
@@ -292,7 +292,7 @@ A cycle compiles with a warning, [R001W](/docs/language/diagnostics/#r001w-impor
 | `import Foo::{a, b}` | Symbols `a`, `b` in `Foo` | Per-item aliases supported |
 | `import Foo::*` | All public symbols from `Foo` | Avoid; prefer selective imports |
 | `import Foo as m` | `Foo`, aliased to `m` | Original name unavailable |
-| `import module Foo` | removed | S089E; fix-it deletes `module` |
+| `import module Foo` | not a form of import | S089E; fix-it deletes `module` |
 | `ffi "c++" import "h.hh"` | C++ header | Optional `as` namespace |
 | `ffi "c++" fn foo(...)` | Single decl with C++ linkage | |
 | `ffi "c++" { ... }` | Block of decls with C++ linkage | |

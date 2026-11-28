@@ -742,9 +742,9 @@ A remark, not a warning. A panicking function's result is returned in two regist
 
 ### R068E: plain import reaches a file beside the importer
 
-`'{util}' is not in any library or search directory; it is the file beside this one, which a plain import no longer reaches: write 'self::{util}'`
+`'{util}' is not in any library or search directory; it is the file beside this one, which a plain import does not reach: write 'self::{util}'`
 
-A plain `import util` looks only in the libraries and search directories ([Resolution Semantics](/docs/language/imports/#resolution-semantics)). None of them holds `util`, but the importing file's directory does, which older compilers searched first. The import still resolves to that file, with this error and a fix-it that inserts `self::`.
+A plain `import util` looks only in the libraries and search directories ([Resolution Semantics](/docs/language/imports/#resolution-semantics)). None of them holds `util`, but the importing file's directory does. The import resolves to that file anyway, so the rest of the file still type-checks, with this error and a fix-it that inserts `self::`.
 
 ```kairo
 // app/main.k, with app/util.k beside it
@@ -771,17 +771,17 @@ The one place the import looks holds both a file `x.k` and a library entry `x/mo
 
 ---
 
-### S089E: `'import module foo' was removed`
+### S089E: `'import module foo' is not a form of import`
 
-`import module foo` (with a space) forced the library form of a module. Each import form looks in one place where a file and a library entry with one name are already an error, so the form is gone. A fix-it deletes `module`, and the line is then read as a plain `import foo`.
+`import module foo` (with a space) is not a form of import. Each import form looks in one place, where a file and a library entry with one name are already an error, so a form that forces the library entry does not exist. A fix-it deletes `module`, and the line is then read as a plain `import foo`.
 
 **Fix:** apply the fix-it and pick the form for where `foo` is: `import foo` (a library or search directory), `import self::foo` (beside this file) or `import module::foo` (from the module root).
 
 ---
 
-### S090E: `the destructor is spelled 'fn op finally(self)'; 'op delete' is no longer a destructor`
+### S090E: `the destructor is spelled 'fn op finally(self)'; 'op delete' is not a destructor`
 
-Since 0.2.0 the [destructor](/docs/language/classes-lifecycle/#destructors---op-finally) is `fn op finally(self)`. The old `fn op delete(self)` (and `x.op delete()` in an expression) is an error with a fix-it that renames `delete` to `finally`.
+The [destructor](/docs/language/classes-lifecycle/#destructors---op-finally) is `fn op finally(self)`. `fn op delete(self)` (and `x.op delete()` in an expression) is an error with a fix-it that renames `delete` to `finally`.
 
 **Fix:** apply the fix-it.
 
@@ -1506,6 +1506,18 @@ The attribute takes one type argument and goes on a function with a body, a bloc
 
 A scope stays in effect for everything the thread runs until it closes, and scopes close in reverse order. A generator that yields inside a `@set_scoped_allocator` function or block, or a generator method of a class or struct with the attribute, would hand control back with its scope open. Open the scope on a block with no `yield`, or write the generator as a free function that takes the object. A generator declared inside a scoped function is not inside the scope.
 
+### SC369E: a function that cannot be exported with a C name
+
+`generic function 'f' cannot be exported: ...` / `parameter 's' of 'greet' has type 'string', which is not a C type` / `'f' returns '[i32]', which is not a C type` / `parameter 'x' of 'f' is passed @inout, as a C++ reference, which C has no type for; take a pointer instead`. An [`@export("name")`](/docs/language/attributes-builtin/#export) function is also a C function, so it cannot be generic, `eval` or `async`, or able to panic, and every parameter and its result must be a C type passed by value: `bool`, an integer of at most 64 bits, `f32`, `f64`, a pointer, an `unsafe fn` pointer or a plain enum. A note points at the attribute.
+
+### SC370E: two functions define one C symbol
+
+`'render' is already the C name of 'render_table'; two functions cannot define one C symbol`. Two `@export` attributes in one file give the same name, or one gives the name of an `ffi "c"` function the file defines. A note points at the first. The same name exported from two files is a duplicate symbol at the link.
+
+### SC005W: a name reserved for C++ interop
+
+Kairo names reach C++ unchanged (in `--emit-headers` headers and through `#include "file.k"`), so a name C++ reserves is warned. `__x` and `_Upper` warn on every name, fields, parameters and locals included. A plain leading underscore (`_count`) warns only on a declaration C++ code can name: a `pub` one, or an unmarked or `prot` one in a file under a `module.k`. `priv` declarations, parameters and locals do not warn.
+
 ## Characters and String Literals
 
 ### S011E: a character that cannot appear in source
@@ -1539,6 +1551,10 @@ One of: a non-ASCII character in `b"..."`; `br` / `rb` (no raw byte string); `bf
 `f80` exists only where the target ABI's `long double` is x87 extended precision. The error names the target and what its `long double` is.
 
 **Fix:** use `f64` where `long double` is binary64, or `f128` where it is binary128. See [Primitives](/docs/language/primitives/#f80-follows-the-targets-long-double).
+
+### P011E: a target Kairo programs cannot be built for
+
+`target 'wasm32-unknown-unknown' is not supported: a WebAssembly target with no operating system has no C library, which Kairo's runtime needs`, with a note naming `--target=wasm32-wasi`. Any WebAssembly triple with no operating system is refused this way (`wasm32`, `wasm32-unknown-none`, `wasm64-unknown-unknown`), with or without `--freestanding`, when Kairo code is compiled or linked: a `.k` input, a C++ input that includes a `.k`, or an object that carries Kairo code. A plain C or C++ build for such a target (with `kcc`, or `kairo` given only C/C++ inputs) is not refused. A `wasm32-wasi` module also runs in a browser: see [Kairo in the browser](/docs/toolchain/kairo/#kairo-in-the-browser).
 
 ### P007E: bundled sysroot for the target is malformed
 
@@ -1898,10 +1914,10 @@ class D derives Base {
 
 A value is transferred by value (into a variable, a by-value parameter, a `return`, a container, the result of an expression), the transfer cannot move it, and its type cannot be copied. The message says which: `cannot copy a value of type 'File': it declares a move constructor and no copy constructor`, or `cannot move a value of type 'File' out of 'p->a': it is reached through a pointer or a reference`. A note says why the value cannot be moved. The cases:
 
-- **Through a pointer or a reference.** `var a = p->a` would leave `*p` moved-from for every other reader of it. Borrow it (`var *a = &p->a`; the fix-it), copy it, or hand it off with `cxx::std::move(p->a)`. See [Moving out through a pointer or reference](/docs/language/moves/#moving-out-through-a-pointer-or-reference-sc182e).
+- **Through a pointer or a reference.** `var a = p->a` would leave `*p` moved-from for every other reader of it. Borrow it (`var *a = &p->a`; the fix-it), copy it, or hand it off with `std::move(p->a)`. See [Moving out through a pointer or reference](/docs/language/moves/#moving-out-through-a-pointer-or-reference-sc182e).
 - **A `const` value.** A `const` local or parameter is never moved from, so passing one by value copies it.
 - **A borrowing binder.** A `for` or `case` binder over an element that cannot be copied borrows it, so passing it by value copies it. Moving a `case` binder out of a `match` over a value the match does not own (a `const` parameter, a pointer's target) is the same error.
-- **A copying binder.** `case var v` and a plain binder in a binder list (`for (k, v) in m`, `var (a, *b) = t`) copy their part. The fix-it binds it in place: `case const v`, or `const *v` over a pointer part.
+- **A copying binder.** `case var v` and a plain binder in a binder list (`for (k, v) in m`, `var (a, *b) = t`) copy their part. The fix-it binds it in place: `case const v`, or `const *v` over a pointer part. Over a loop whose `op in` yields the element read-only (a `const` vector, a set, a type with only `op in (const self)`), the note suggests `const *x`.
 - **An `if` arm or a `??` operand.** An arm, or either side of `x ?? y`, that names a field, an element, a `const` parameter or a pointer's target is copied into the result. A local or a by-value parameter there moves.
 - **A copy the type does not allow.** A deleted copy constructor (the note points at it); a copy constructor whose requirements fail for this type (`copying it copies each 'T', and 'T' cannot be copied`); the derived `a + b` of a type that cannot be copied, which copies `a` (write `a += b`).
 - **Collection literals.** A vector, set or map literal copies its elements out of the literal, so a literal of elements that cannot be copied is SC182E unless it is the whole initializer of a `var` of the collection type. A `const` element is never copied implicitly: write `x.copy()`.

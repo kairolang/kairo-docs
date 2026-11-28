@@ -238,6 +238,8 @@ fn run() -> i32 {
 error [SC052E]: 'files' is used after 'files[0]' was moved out of it
 ```
 
+`std::move(v[i])` on a vector and `std::move(m[k])` on a map move the element out the same way, and leave the container moved-from; on a map, a missing key gets a default value first.
+
 To take one element and keep the rest, use a method of the container that leaves it valid.
 
 ### Moves a called function makes
@@ -321,7 +323,7 @@ A C or C++ function whose body is in an imported header is read too: if the body
 
 ### Moving out through a pointer or reference (SC182E)
 
-A move-only value reached through a pointer or a reference cannot be moved out: that would leave the object moved-from for every other reader of it, where the compiler cannot follow. Copy it, borrow it, or hand it off explicitly with `cxx::std::move` (`ffi "c++" import "utility"`). A local, a by-value parameter, `self` and their fields still move.
+A move-only value reached through a pointer or a reference cannot be moved out: that would leave the object moved-from for every other reader of it, where the compiler cannot follow. Copy it, borrow it, or hand it off explicitly with `std::move`. A local, a by-value parameter, `self` and their fields still move.
 
 ```kairo
 class Pair {
@@ -338,12 +340,12 @@ fn take(p: *Pair) -> i32 {
 
 ```
 error [SC182E]: cannot move a value of type 'File' out of 'p->a': it is reached through a pointer or a reference
-note: the transfer into 'a' would leave the object moved-from for every other reader of it; copy it, borrow it, or hand it off with 'cxx::std::move(...)'
+note: the transfer into 'a' would leave the object moved-from for every other reader of it; copy it, borrow it, or hand it off with 'std::move(...)'
 note: borrow it instead: 'var *a = &p->a'
 ```
 
 ```kairo
-ffi "c++" import "utility"
+import std
 
 class Pair {
     pub var a: File
@@ -353,12 +355,12 @@ class Pair {
 
 fn take(p: *Pair) -> i32 {
     var *c = &p->a                  // ok: a borrow
-    var d = cxx::std::move(p->a)    // ok: explicit hand-off; p->a is moved-from
+    var d = std::move(p->a)  // ok: explicit hand-off; p->a is moved-from
     return c->fd + d.fd
 }
 ```
 
-After `cxx::std::move(*p)`, reading `*p` through the same pointer is SC052E.
+After `std::move(*p)`, reading `*p` through the same pointer is SC052E.
 
 ### `const` values
 
@@ -575,7 +577,7 @@ The check follows names, not memory. These leave a moved-from value behind with 
 
 - **Other places.** A user-defined operator that leaves an operand moved-from; a constructor that leaves part of its own `self` moved-from; a field whose type is a generic parameter, moved out of `self` in a generic body; indexing a raw pointer (`p[i]`); a place reached through a call's result; and, of two files that import each other, the file checked first.
 
-- **C and C++ code.** Nothing inside C or C++ code is checked. At a call into it, a body the compiler cannot read (defined in a `.cpp` file, a virtual call, a call through a pointer) is taken to move every argument it could, unless `-fno-strict-cxx-moves` is given; then it is taken to borrow, an assumption `--print-unchecked-assumptions` lists. A call into the C++ standard library that ships with the toolchain is taken not to move under either setting.
+- **C and C++ code.** Nothing inside C or C++ code is checked. At a call into it, a body the compiler cannot read (defined in a `.cpp` file, a virtual call, a call through a pointer) is taken to move every argument it could, unless `-fno-strict-cxx-moves` is given; then it is taken to borrow, an assumption `--print-unchecked-assumptions` lists. A call into the C++ standard library that ships with the toolchain is taken not to move under either setting. A pointer to non-const passed to a C `...` argument inside C++ code counts as such a call, since the callee may read it back as any pointer type.
 
 - **Nothing at run time.** There is no runtime check for a moved-from access. Where the static check does not reach, a read of a moved-from object reads whatever its `@move` constructor left there.
 
@@ -649,7 +651,7 @@ Every other move leaves a moved-from object that is still destroyed at the end o
 
 - an imported C++ type, and the cases of the type rule above;
 - an argument to a `@move` parameter, `std::move(x)` included: the parameter refers to the caller's object, which the caller still destroys;
-- `cxx::std::move(...)` of a value reached through a pointer;
+- `std::move(...)` of a value reached through a pointer;
 - a value moved out of a closure's capture, a global, a static, a field of `self` or a pointer's target;
 - a local of an `async` function or of a closure, a local of a constructor body or of an `eval` function, and a local whose type is a generic parameter;
 - a local returned on one path when another local is returned on another;

@@ -87,7 +87,7 @@ var a = "42".parse<i32>() ?? 0                                  // 42
 var b = try "4x2".try_parse<i32>() catch e: ParseError => -1    // -1
 ```
 
-**Changed in 0.3.0.** `parse<T>()` returns `T?`; the raising form is `try_parse<T>()`.
+`parse<T>()` returns `T?`; the raising form is `try_parse<T>()` (code written for 0.2 that relied on `parse<T>()` raising calls `try_parse<T>()`).
 
 ## Parsing: `FromStr`
 
@@ -112,7 +112,7 @@ fn port(const s: string) panic(ParseError) -> u16 {
 var q = try u8::try_from_str("300") catch e: ParseError => 7   // 7
 ```
 
-`from_str_reason(s, @inout err)` is deprecated and goes in the next release; `try_from_str` is the way to get the reason.
+`from_str_reason(s, @inout err)` is deprecated; `try_from_str` is the way to get the reason.
 
 A type of your own writes its parser once, as `from_str_reason`, and `from_str` calls it. Both must accept the same texts.
 

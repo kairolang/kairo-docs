@@ -28,7 +28,7 @@ class Resource {
 }
 ```
 
-The old spelling `fn op delete(self)` is an error; the diagnostic carries a fix-it that renames it.
+`fn op delete(self)` is not a destructor and is an error; the diagnostic carries a fix-it that renames it.
 
 Destructors can be defaulted or deleted:
 
