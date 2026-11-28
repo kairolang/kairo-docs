@@ -1,0 +1,24 @@
+Archived documentation, one folder per shipped release.
+
+The root of this repository documents the release in progress (the version in
+../VERSION). When a release ships, scripts/cut_release.py copies the root's
+pages into versions/<X.Y.Z>/ and moves VERSION to the next release:
+
+    python3 scripts/cut_release.py 0.3.1 0.3.2 --seed 0.3.0
+
+A folder here is frozen: it is the documentation of that release as shipped,
+with the release tokens (%RELEASE%, %SEED%) replaced by that release's values.
+Change it only to correct an error in what that release's docs say; new
+behaviour is documented at the root.
+
+Each folder holds:
+  - the pages, at the same paths as at the root;
+  - VERSION, the release it documents;
+  - dates.json, each page's last-change date at the copy and the hash of the
+    copied text (the website dates an unchanged page by it).
+
+The website serves versions/<X.Y.Z>/language/ownership.mdx at
+https://www.kairolang.org/docs/<X.Y.Z>/language/ownership/, marked noindex,
+with a note linking the same page in the current docs. This file has no .md
+extension so that a website build of an older revision, which treats every
+.md file as a page, does not publish it.
