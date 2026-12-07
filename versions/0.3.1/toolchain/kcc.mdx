@@ -1,0 +1,57 @@
+---
+title: kcc
+description: "kcc, the Kairo C and C++ driver: a drop-in for clang and clang++ that can also #include .k files and link Kairo and C++ in one build."
+---
+
+# kcc
+
+`kcc` is a drop-in replacement for `clang` / `clang++` that understands Kairo. It takes clang's command line (C, C++, Objective-C and Objective-C++ sources, `.k` files, objects and archives) and runs clang in-process: the release ships no `clang` binary.
+
+```sh
+kcc main.cc -o app                 # a plain C++ build
+kcc main.cc foo.k -o app           # C++ and Kairo in one link
+```
+
+Two additions over clang:
+
+- **`#include "foo.k"`** works in a C++ (or Objective-C++) file. The preprocessor reads the Kairo file's interface as C++ tokens, so the C++ side uses Kairo types and functions directly. Only `pub` declarations, and `prot` ones for a C++ file inside the same module, are visible.
+- **`.k` inputs** are compiled by the Kairo compiler and linked with everything else.
+
+A C++ input may be named by any relative path, including `..` and `./`; it is the same file, and its `#include "x.k"` the same module, as when named by its absolute path. A `..` after a symlink climbs from the link's target, as the filesystem resolves it. An included `.k` takes its module path from where it lies under the current directory: run from the parent of `sub/`, `kcc sub/main.cpp` names an included `sub/cells.k` `sub::cells`, and run inside `sub/`, `kcc main.cpp` names it `cells`. A `.k` outside the current directory and every search directory has no module path (`cells`).
+
+Kairo's `i256`, `u256`, `i512` and `u512` are `_BitInt` types in C++. Where clang caps `_BitInt` below 512 bits (AArch64, 32-bit Arm, WebAssembly), `kcc` raises the cap to 512 for C and C++ inputs, so a file that includes a `.k` or an `--emit-headers` header compiles there; a wider default (x86, RISC-V) is left alone.
+
+A link with no Kairo code is exactly clang's: a C or C++ program keeps the C library's heap. A link that holds Kairo code (a `.k` input, an `#include "x.k"`, or an object built from Kairo) carries the Kairo runtime, and on ELF and wasm targets its mimalloc heap serves `malloc`, `free` and `operator new` / `delete` for the whole program.
+
+### clang-cl mode
+
+Under `--driver-mode=cl`, or a program name ending in `-cl`, `kcc` reads its command line with clang-cl's options, in either spelling (`/c` or `-c`): `/c`, `/Fo`, `/Fe`, `/I`, `/D`, `/O2`, `/std:`, `/Tc`, `/Tp`. C and C++ inputs are compiled under clang-cl. `/Fo` and `/Fe` name the output, and an object with no `/Fo` is named `<stem>.obj`. Kairo's own options reach clang-cl through `/clang:`, and your `/O` and `/std:` take the place of `-O` and `-std=`. `/Fo<dir>/` is refused.
+
+### `-heaplib`
+
+`-heaplib=kairo|libc` picks the heap behind C `malloc` and C++ `operator new`. Unset, it is `kairo` when the link holds Kairo code and `libc` otherwise.
+
+- `-heaplib=kairo` on a link with no Kairo code adds the runtime's mimalloc alone (no builtin, std or other runtime object), so a C or C++ program gets mimalloc for `malloc`, `free` and `operator new`.
+- `-heaplib=libc` on a link that holds Kairo code keeps `malloc` and `operator new` the C and C++ libraries'. Kairo's own allocations still come from mimalloc, so a block Kairo allocated is released by Kairo, not by `free`.
+- Any other value is an error naming `kairo` and `libc`.
+
+The flag acts at the link, so a link of objects built with `kcc -c` honours it. Where mimalloc does not replace the C heap (Apple and MSVC targets; MinGW replaces only `operator new`) both values keep the system heap; see [Sharing the heap with C and C++](/docs/language/allocators/#sharing-the-heap-with-c-and-c). `kairo` takes the same flag as `--heaplib=`.
+
+An option that Kairo has its own flag for becomes that flag; any other option reaches clang unchanged. `kcc --help` describes `kcc`, and `-###` prints each compile job and the link without running them.
+
+`kcc --version` prints clang's banner with `kcc` in it, so build systems that identify a clang compiler or assembler by its version text (CMake, meson, autoconf) accept `kcc`:
+
+```
+kcc-clang version 23.1.6 (https://github.com/kairolang/llvm-project f71528dff6e1...) (kcc-0.3.1)
+Target: x86_64-unknown-linux-gnu
+Thread model: posix
+InstalledDir: /opt/kairo/bin
+```
+
+The number is the bundled clang's, the one `-dumpversion` prints, and `Target` is the triple `kcc` compiles for (`-dumpmachine`). `kcc -v` prints the same lines on standard error and then runs the command; with no input it prints them and exits 0. Kairo's own verbose log is `-Xkairo -v`.
+
+`--target=<triple>` works as in [kairo](/docs/toolchain/kairo/): when the target's sysroot is not installed or cached, `kcc` builds it on first use with [ksys](/docs/toolchain/ksys/), and `--no-sysroot-build` refuses instead. `--sysroot=<dir>` names a root you already have and `--freestanding` compiles without one. To build against the machine's own C library, headers and libraries instead (Linux hosts), pass kairo's `--native` through: `kcc -Xkairo --native main.c` (on the link too; it cannot be combined with `--target`).
+
+`kcc` compiles for clang's default CPU for the target, as clang does, not for the host as `kairo` does: `-march=<cpu>`, `-mcpu=<cpu>` and `-march=native` work as in clang and replace it. The Kairo library a link takes (builtin, std and the runtime) is cached per toolchain, and the cache is keyed on the CPU options including `-march`, so a link for the baseline CPU never takes a library built for a higher x86-64 level.
+
+`kcc` is the supported way to compile C++ in a Kairo project. See [kairo, kcc & Cross-compilation](/docs/language/c-cpp-toolchain/) for the toolchain model, sysroots, separate compilation and incremental builds, and [Using Kairo in C++](/docs/language/c-cpp-exposing/) for what a C++ file sees.
