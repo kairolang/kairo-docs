@@ -33,7 +33,7 @@ A directory argument formats every `.k` file under it.
 
 **Blocks always break.** `{` ends the line of its header and `}` stands alone; a block is never kept on one line, even for one short statement. `{ }` stays for an empty block. `} else {`, `} catch E {`, `} case B {`, `} default {` and `} finally {` chain on one line.
 
-**Imports.** A single name loses its braces (`import Foo::{foo}` becomes `import Foo::foo`, and an aliased one `import Foo::Bar as Baz`); two or more names are always one per line with a trailing comma and no `;` after the `}`. `ffi` header imports come first, Kairo imports are sorted by path.
+**Imports.** A single name loses its braces (`import Foo::{foo}` becomes `import Foo::foo`, and an aliased one `import Foo::Bar as Baz`); two or more names are always one per line with a trailing comma and no `;` after the `}`. `ffi` header imports come first, Kairo imports are sorted by path. Comments at the top of a file stay there; a comment directly above any later import moves with that import.
 
 **Alignment.** Runs of consecutive declarations align their keyword, name and type columns, with the `:` glued to the name; runs of assignments align their `=`; name/value lists align when broken; trailing comments in a run align. `--no-align` turns all of this off.
 

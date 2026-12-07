@@ -79,8 +79,8 @@ tar -xJf kairo-%RELEASE%-x86_64-linux-musl.tar.xz
 
 The archive contains:
 
-- `bin/`: `kairo`, `kcc`, `kld`, `kfmt`, `ksys`, `kals`, `llvm-symbolizer`, `llvm-ar`, `llvm-ranlib`, `llvm-lib`
-- `lib/`: the clang resource directory, `builtin`, `std` and `rt`
+- `bin/`: `kairo`, `kcc`, `kld`, `kfmt`, `ksys`, `kals`, `kairo-lldb`, `kairo-gdb`, `llvm-symbolizer`, `llvm-ar`, `llvm-ranlib`, `llvm-lib`
+- `lib/`: the clang resource directory, `builtin`, `std` and `rt`, `debugger` (the lldb and gdb formatters)
 - `sysroot/`: the sysroots of the archive's own host (below); Linux archives hold the musl and glibc 2.31 roots of their architecture, Windows archives their `-windows-gnu` root, FreeBSD, NetBSD and macOS archives none
 - `share/kairo/sysroot/`: the input tree `ksys` builds every other target's sysroot from (libc sources and headers, glibc symbol lists, mingw-w64 and wasi-libc sources, BSD base trees, licenses)
 - `scripts/`: `msvc-sysroot.sh` / `msvc-sysroot.ps1` (they fetch the CRT and Windows SDK with xwin if you accept Microsoft's license) and `darwin-sysroot.sh`, which build the macOS and MSVC sysroots from your own SDK ([below](#macos-and-msvc-targets))

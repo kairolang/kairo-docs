@@ -21,9 +21,13 @@ Big numbers, byte and C character types, and the `^^` operator.
 | [`BigFloat`](#bigfloat) | The arbitrary-precision float lang item. |
 | [`BigInt`](#bigint) | The arbitrary-precision integer lang item. |
 | [`F256`](#f256) | The `f256` type: binary256 in a u256 (bit 255 the sign). |
-| [`extend f256`](#extend-f256) |  |
+| [`extend F256 impl FromStr`](#extend-f256-impl-fromstr) | The value `s` spells, or null when it is not a float. |
+| [`extend F256`](#extend-f256) |  |
+| [`extend f256`](#extend-f256-1) |  |
 | [`F512`](#f512) | The `f512` type: "binary512" in a u512 (bit 511 the sign). |
-| [`extend f512`](#extend-f512) |  |
+| [`extend F512 impl FromStr`](#extend-f512-impl-fromstr) | The value `s` spells, or null when it is not a float. |
+| [`extend F512`](#extend-f512) |  |
+| [`extend f512`](#extend-f512-1) |  |
 | [`extend f32`](#extend-f32) |  |
 | [`extend f64`](#extend-f64) |  |
 | [`SFW_LIMBS`](#sfw_limbs) | Limbs in a work buffer: 52 x 32 = 1664 bits. |
@@ -158,10 +162,6 @@ type __builtin_c_char8 = u8
 
 C++'s `char8_t`, the `CChar8` lang item. Users spell it `std::c_char8`.
 
-## Parsing numbers
-
-`T::from_str(s)` turns text into any integer type, `f32` or `f64`, and returns null on bad input: `u64::from_str("42")`, `i32::from_str("-7")`, `f64::from_str("1.5e3")`. `T::try_from_str(s)` and `s.try_parse<T>()` raise `ParseError` with the reason instead. `F256` and `F512` take the same two forms. See [`FromStr`](/docs/library/core/string/#parsing-fromstr) and [the `X` and `try_X` rule](/docs/library/core/string/#fallible-operations-x-and-try_x).
-
 ## Operators
 
 `x ^^ n` on a primitive base is lowered to a call to `pow`. The function is private, so it is documented here rather than called by name.
@@ -182,9 +182,7 @@ negation is written `-(exp + 1)` rather than `-exp`, which has no value for the 
 `: type` rather than a bound: `B` and `E` are only ever primitives and no interface says
 "numeric" yet, so C++ checks this one body per instance.
 
-**See also**
-
-Lib/builtin/base/pow.k
+See `Lib/builtin/base/pow.k`.
 
 ## `BigFloat`
 
@@ -218,8 +216,9 @@ class F256
 
 The `f256` type: binary256 in a u256 (bit 255 the sign).
 
-Aligned to its size, as Kairo lays out u256 (clang's \_BitInt is only
-8-aligned; without the attribute the two layouts of `f256?` differ, P720).
+Aligned to 32 bytes by the attribute, though `u256` itself is only 8-aligned
+(clang's \_BitInt rule); without the attribute the two layouts of `f256?`
+differ.
 
 ### `F256.bits`
 
@@ -527,26 +526,6 @@ The correctly rounded value of a decimal or hex float literal's
 digits: what the compiler emits for `1.5f256`, `0.1` typed `f256`, and
 so on (EmitIR's float literal). Not for users: `from_str` is.
 
-### `F256.from_str`
-
-```kairo
-static fn from_str(const s: string) -> F256?
-```
-
-Parses `s` (decimal, `0x` hex, `inf`, `infinity`, `nan`, an optional
-sign, `_` between digits), correctly rounded; null when `s` is not a
-float. `s.parse<F256>()` is the same.
-
-### `F256.try_from_str`
-
-```kairo
-static fn try_from_str(const s: string) panic(ParseError) -> F256
-```
-
-`from_str`, raising a `ParseError` at the byte the parse stopped at
-(`Empty` for an empty `s`) where that returns null. `s.try_parse<F256>()`
-is the same.
-
 ### `F256.format_into_`
 
 ```kairo
@@ -809,6 +788,29 @@ static fn epsilon() -> F256
 
 The gap between 1.0 and the next value up: 2^-236.
 
+## `extend F256 impl FromStr`
+
+```kairo
+extend F256 impl FromStr
+```
+
+The value `s` spells, or null when it is not a float.
+
+## `extend F256`
+
+```kairo
+extend F256
+```
+
+### `F256.try_from_str`
+
+```kairo
+static fn try_from_str(const s: string) panic(ParseError) -> F256
+```
+
+The value `s` spells; raises a `ParseError` at the byte the parse
+stopped at when it is not a float (`Empty` for an empty `s`).
+
 ## `extend f256`
 
 ```kairo
@@ -928,8 +930,9 @@ class F512
 
 The `f512` type: "binary512" in a u512 (bit 511 the sign).
 
-Aligned to its size, as Kairo lays out u512 (clang's \_BitInt is only
-8-aligned; without the attribute the two layouts of `f512?` differ, P720).
+Aligned to 64 bytes by the attribute, though `u512` itself is only 8-aligned
+(clang's \_BitInt rule); without the attribute the two layouts of `f512?`
+differ.
 
 ### `F512.bits`
 
@@ -1253,26 +1256,6 @@ The correctly rounded value of a decimal or hex float literal's
 digits: what the compiler emits for `1.5f512`, `0.1` typed `f512`, and
 so on (EmitIR's float literal). Not for users: `from_str` is.
 
-### `F512.from_str`
-
-```kairo
-static fn from_str(const s: string) -> F512?
-```
-
-Parses `s` (decimal, `0x` hex, `inf`, `infinity`, `nan`, an optional
-sign, `_` between digits), correctly rounded; null when `s` is not a
-float. `s.parse<F512>()` is the same.
-
-### `F512.try_from_str`
-
-```kairo
-static fn try_from_str(const s: string) panic(ParseError) -> F512
-```
-
-`from_str`, raising a `ParseError` at the byte the parse stopped at
-(`Empty` for an empty `s`) where that returns null. `s.try_parse<F512>()`
-is the same.
-
 ### `F512.format_into_`
 
 ```kairo
@@ -1534,6 +1517,29 @@ static fn epsilon() -> F512
 ```
 
 The gap between 1.0 and the next value up: 2^-488.
+
+## `extend F512 impl FromStr`
+
+```kairo
+extend F512 impl FromStr
+```
+
+The value `s` spells, or null when it is not a float.
+
+## `extend F512`
+
+```kairo
+extend F512
+```
+
+### `F512.try_from_str`
+
+```kairo
+static fn try_from_str(const s: string) panic(ParseError) -> F512
+```
+
+The value `s` spells; raises a `ParseError` at the byte the parse
+stopped at when it is not a float (`Empty` for an empty `s`).
 
 ## `extend f512`
 
@@ -2703,14 +2709,16 @@ u and v are not modified.
 ## `sf_parse`
 
 ```kairo
-fn sf_parse(f: SfFmt, out: *SfW, p: *const u8, n: usize) -> bool
+fn sf_parse(f: SfFmt, out: *SfW, p: *const u8, n: usize, stop: *usize) -> bool
 ```
 
 Parses p[0..n) as a float of format f into out: an optional sign, then
 decimal digits with an optional point and `e` exponent, or `0x` hex
 digits with an optional point and `p` exponent, or `inf`, `infinity`,
 `nan` (any case). `_` between digits is skipped. Correctly rounded.
-Returns false (out untouched) when the text is not a float.
+Returns false (out untouched) when the text is not a float, with `*stop`
+the offset of the byte the parse stopped at (`n` when the text ends
+early).
 
 ## `SfDigits`
 
@@ -2780,7 +2788,7 @@ significant digits for 'g'). Returns the bytes written.
 ## `sf_parse_bits`
 
 ```kairo
-fn sf_parse_bits(f: SfFmt, p: *const u8, n: usize, out: *u512) -> bool
+fn sf_parse_bits(f: SfFmt, p: *const u8, n: usize, out: *u512, stop: *usize) -> bool
 ```
 
 Parses p[0..n) (see sf\_parse) into \*out as an encoding of f.

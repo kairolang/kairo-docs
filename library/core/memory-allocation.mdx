@@ -17,9 +17,9 @@ Allocator interfaces, scopes and raw allocation.
 | [`Resizer`](#resizer) | An allocator that can grow or shrink a block without moving it. |
 | [`Reallocator`](#reallocator) | An allocator that can grow or shrink a block, moving it if it has to. |
 | [`ZeroAllocator`](#zeroallocator) | An allocator that gets zeroed memory for free (fresh pages, `calloc`). |
-| [`ScopedAllocator`](#scopedallocator) | An allocator usable with `AllocatorScope`. |
+| [`ScopedAllocator`](#scopedallocator) | An allocator usable with `@set_scoped_allocator`. |
 | [`FullAllocator`](#fullallocator) | An allocator with every capability: `Allocator` plus resize, realloc and zeroed allocation. |
-| [`ScopedFullAllocator`](#scopedfullallocator) | A `FullAllocator` that is also a `ScopedAllocator`: what `AllocatorScope` takes. |
+| [`ScopedFullAllocator`](#scopedfullallocator) | A `FullAllocator` that is also a `ScopedAllocator`: what `@set_scoped_allocator` takes on a function or block. |
 | [`is_pow2`](#is_pow2) | Returns true when `v` is a power of two (zero is not). |
 | [`align_up`](#align_up) | Rounds `v` up to the next multiple of `align`. |
 | [`dangling`](#dangling) | Returns a non-null, aligned pointer that owns nothing: what a zero-size request gets. |
@@ -28,8 +28,7 @@ Allocator interfaces, scopes and raw allocation.
 | [`oom`](#oom) | Runs the OOM handler for a failed allocation of `size` bytes at `align`; never returns. |
 | [`ScopeFrame`](#scopeframe) | One active scope: the allocator's static functions as pointers, the range snapshot taken when it opened, and the bounding box of it and every scope below it. |
 | [`ScopeChunk`](#scopechunk) | SCOPE\_CHUNK frames, plus their ranges packed for the scan: lo[i + 1] and span[i + 1] = hi - lo for frames[i], so a hit is one subtract and one unsigned compare. |
-| [`alloc_raw`](#alloc_raw) | Allocates `size` bytes from the allocator in effect: the innermost open `AllocatorScope`, else `Global`. |
-| [`free_raw`](#free_raw) | Gives a block back to whichever allocator it came from: the open scope whose range holds it, else `Global`. |
+| [`__builtin_set_scoped_allocator`](#__builtin_set_scoped_allocator) | Opens a scoped allocator for the rest of the enclosing block: every allocation through the non-`_in` family (`create`, `alloc_raw`, containers), in this function and everything it calls on this thread, comes from `A` until the guard is destroyed. |
 | [`Uninitialized`](#uninitialized) | Storage for one `T` that holds no `T`. |
 | [`uninitialized_from`](#uninitialized_from) | Runs `*p`'s destructor and returns its storage as an `Uninitialized<T>`. |
 | [`UninitializedSlice`](#uninitializedslice) | Storage for `cap` Ts, of which `[0, len)` are live. |
@@ -59,8 +58,7 @@ static fn alloc(size: usize, align: usize) -> unsafe *u8
 
 Returns `size` bytes aligned to `align`, or `&null` on failure.
 
-**Parameters**
-
+\### Parameters
 - `size`: Nonzero; the front end never forwards a zero-size request.
 - `align`: A power of two.
 
@@ -134,7 +132,7 @@ Like `alloc`, but every returned byte is zero. Returns `&null` on failure.
 interface ScopedAllocator derives Allocator
 ```
 
-An allocator usable with `AllocatorScope`.
+An allocator usable with `@set_scoped_allocator`.
 
 `enter()` returns a token that `leave()` takes back, and `range()` is the address range every
 block it hands out lies in while the scope is open. No two open scopes may have overlapping
@@ -181,7 +179,7 @@ instantiation; then the front end will take `Allocator` and fall back where one 
 interface ScopedFullAllocator derives ScopedAllocator + FullAllocator
 ```
 
-A `FullAllocator` that is also a `ScopedAllocator`: what `AllocatorScope` takes.
+A `FullAllocator` that is also a `ScopedAllocator`: what `@set_scoped_allocator` takes on a function or block.
 
 ## `is_pow2`
 
@@ -199,8 +197,7 @@ inline fn align_up(v: usize, align: usize) -> usize
 
 Rounds `v` up to the next multiple of `align`.
 
-**Parameters**
-
+\### Parameters
 - `align`: A power of two.
 
 ## `dangling`
@@ -274,42 +271,31 @@ span[i + 1] = hi - lo for frames[i], so a hit is one subtract and one
 unsigned compare. Slot 0 is a sentinel (lo 0, span MAX) that every address
 hits, which ends the scan of a chunk without a bounds check.
 
-## `alloc_raw`
+## `__builtin_set_scoped_allocator`
 
 ```kairo
-inline fn alloc_raw(size: usize, align: usize) -> unsafe *u8
+class <A impl ScopedFullAllocator> __builtin_set_scoped_allocator
 ```
 
-Allocates `size` bytes from the allocator in effect: the innermost open `AllocatorScope`, else
-`Global`. Returns `&null` on failure.
+Opens a scoped allocator for the rest of the enclosing block: every allocation through the
+non-`_in` family (`create`, `alloc_raw`, containers), in this function and everything it calls
+on this thread, comes from `A` until the guard is destroyed.
 
-A zero `size` returns `dangling(align)`. Pair the block with `free_raw`.
+Movable: the frame lives in the thread's scope stack, not in the guard. Scopes must close in
+reverse order of opening, and a block freed inside a scope goes back to whichever allocator's
+range holds it, so a global-heap block freed inside a scope still reaches the global heap.
 
-**Parameters**
-
-- `align`: A power of two (asserted).
-
-**Safety**
-
-The result is uninitialized memory; free it with `free_raw` using the same `size` and
-`align`.
-
-## `free_raw`
+### `__builtin_set_scoped_allocator.__builtin_set_scoped_allocator`
 
 ```kairo
-inline fn free_raw(ptr: unsafe *u8, size: usize, align: usize)
+inline fn __builtin_set_scoped_allocator(self)
 ```
 
-Gives a block back to whichever allocator it came from: the open scope whose range holds it,
-else `Global`.
+Opens the scope: calls `A::enter()` and pushes a frame holding `A`'s functions and range.
 
-With no scope open this is one thread-local load, one test of the size and a call into `Global::free`.
-A zero `size` is a no-op.
+**Panics**
 
-**Safety**
-
-`ptr` must come from `alloc_raw` / `resize_raw` (or `dangling` for size 0), with the
-`size` and `align` it was last allocated with.
+Crashes when `A::range()` overlaps the range of an open scope.
 
 ## `Uninitialized`
 

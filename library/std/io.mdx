@@ -31,14 +31,13 @@ Unbuffered: the bytes are out when the call returns. A line shorter than 4096 by
 out in a single `write(2)`, so concurrent lines from different threads are not split.
 Longer lines take two writes (the text, then the newline). Write errors are ignored.
 
-**Parameters**
-
+\### Parameters
 - `s`: the text to write
 
 **Example**
 
 ```kairo
-import std::io
+  import std::io
 
 fn main() -> i32 {
     io::println("hello")
@@ -56,8 +55,7 @@ Writes `s` to standard output without a trailing newline.
 
 Unbuffered, like `println`. Write errors are ignored.
 
-**Parameters**
-
+\### Parameters
 - `s`: the text to write
 
 ## `eprintln`
@@ -71,8 +69,7 @@ Writes `s` followed by a newline to standard error.
 Same single-write behaviour as `println`. Because neither stream is buffered, output to
 stdout and stderr interleaves in call order when both go to the same place (`2>&1`).
 
-**Parameters**
-
+\### Parameters
 - `s`: the text to write
 
 ## `eprint`
@@ -83,8 +80,7 @@ fn eprint(const s: string)
 
 Writes `s` to standard error without a trailing newline.
 
-**Parameters**
-
+\### Parameters
 - `s`: the text to write
 
 ## `flush`

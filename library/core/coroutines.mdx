@@ -14,7 +14,7 @@ Generators, futures and suspension.
 | Name | Summary |
 | --- | --- |
 | [`Future`](#future) | The result type of `spawn f()`: a handle to a value of type `T` that is still being computed. |
-| [`YieldPromise`](#yieldpromise) | The coroutine promise behind a generator: the coroutine plumbing for `Yield<T>`. |
+| [`YieldPromise`](#yieldpromise) | The coroutine promise behind a generator: C++ coroutine plumbing for `Yield<T>`. |
 | [`Yield`](#yield) | The handle a generator function returns: the `Yield` lang item, the target of `yield`. |
 | [`Suspend`](#suspend) | The awaiter every suspension point uses: it always suspends and does nothing on suspend or resume. |
 
@@ -34,10 +34,10 @@ Layout only for now: `state` points at the task's shared state.
 class <T> YieldPromise
 ```
 
-The coroutine promise behind a generator: the coroutine plumbing for `Yield<T>`.
+The coroutine promise behind a generator: C++ coroutine plumbing for `Yield<T>`.
 
 `yield v` is lowered to `yield_value`, which records the address of `v` in `cur`. The compiler
-and the compiler's coroutine lowering call the other members; user code does not.
+and clang's coroutine machinery call the other members; user code does not.
 
 ### `YieldPromise.cur`
 
@@ -55,13 +55,27 @@ inline fn get_return_object(self) -> Yield<T>
 
 Builds the `Yield<T>` handle for this coroutine's frame.
 
+### `YieldPromise.get_return_object_on_allocation_failure`
+
+```kairo
+static inline fn get_return_object_on_allocation_failure() -> Yield<T>
+```
+
+What a generator returns when its frame cannot be allocated: it traps.
+
+Its presence is what matters. With it declared, clang allocates the
+frame through the non-throwing `operator new` and tests the result,
+where otherwise it calls the throwing one, which in a function that
+cannot unwind needs a landing pad and pulls the C++ exception runtime
+into every program that holds a generator.
+
 ### `YieldPromise.initial_suspend`
 
 ```kairo
 inline fn initial_suspend(self) -> Suspend
 ```
 
-Suspends at the start, so nothing runs until the first `next()`.
+Suspends at the start, so nothing runs until the first `resume()`.
 
 ### `YieldPromise.yield_value`
 
@@ -71,8 +85,7 @@ inline fn yield_value(self, @inout v: T) -> Suspend
 
 Handles `yield v`: records the address of `v` and suspends.
 
-**Parameters**
-
+\### Parameters
 - `v`: Taken `@inout`: the reader sees the generator's own value, not a copy.
 
 ### `YieldPromise.yield_value`
@@ -84,9 +97,10 @@ inline fn yield_value(self, @move v: T) -> Suspend
 Handles `yield e` of a temporary (`yield i * i`, `yield (a, b)`, a value converted to `T`):
 records its address and suspends.
 
-**Parameters**
-
-- `v`: Taken `@move` (`T&&`): the temporary lives to the end of the full `co_yield` expression, which spans the suspension, so the reader sees it until the next resume. `@inout` alone cannot bind a temporary (P317, P324).
+\### Parameters
+- `v`: Taken `@move` (`T&&`): the temporary lives to the end of the full `co_yield`
+  expression, which spans the suspension, so the reader sees it until the next
+  resume. `@inout` alone cannot bind a temporary.
 
 ### `YieldPromise.return_void`
 
@@ -112,12 +126,10 @@ class <T> Yield
 
 The handle a generator function returns: the `Yield` lang item, the target of `yield`.
 
-A function containing `yield` returns one; a `for` loop over it drives `next()` and reads
+A function containing `yield` returns one; a `for` loop over it drives `resume()` and reads
 `current()`. Move-only; destroying the handle destroys the coroutine frame.
 
-**See also**
-
-YieldPromise
+See `YieldPromise`.
 
 ### `Yield.promise_type`
 
@@ -125,7 +137,7 @@ YieldPromise
 type promise_type = YieldPromise<T>
 ```
 
-The promise type the compiler's coroutine lowering looks up.
+The promise type clang's coroutine machinery looks up.
 
 ### `Yield.Yield`
 
@@ -144,5 +156,5 @@ class Suspend
 The awaiter every suspension point uses: it always suspends and does nothing on suspend or
 resume.
 
-The compiler requires the awaiter of `final_suspend` to be non-throwing in all three calls, so all
+clang requires the awaiter of `final_suspend` to be non-throwing in all three calls, so all
 three are marked `@no_unwind`.

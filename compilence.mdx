@@ -139,7 +139,7 @@ When compiled with `-g` / `--debug-info`, Kairo emits **DWARF 5** by default. DW
 
 What Kairo emits:
 
-- `DW_AT_language` is set to `DW_LANG_C_plus_plus_14` so existing C++ debuggers and tooling work unchanged. A proper `DW_LANG_Kairo` language tag will be registered with the DWARF committee once the language spec stabilizes.
+- Each Kairo file is its own compile unit, with `DW_AT_language` set to a C language tag (a Kairo tag is not registered with the DWARF committee) and the producer string `clang LLVM (kairo <version>)`. Functions, types and variables carry Kairo names (`T?`, `[T]`, `{K: V}`, `string`, module-qualified records), and line tables follow the `.k` lines. `kairo-lldb` and `kairo-gdb` load the value formatters; see [Debugging](/docs/toolchain/debugging/).
 - Source file paths in DWARF use the paths as given to the compiler, resolved relative to `--working-dir` if set. Use `--remap-path-prefix` or `--debug-prefix-map` to strip build-machine-specific paths for reproducible builds.
 - Line tables include column information (DWARF 5 `DW_LNS_set_column`), which allows debuggers to point at the specific expression within a line.
 - Split DWARF (`--split-dwarf`) produces `.dwo` files. This reduces link-time memory usage on large projects. The `.dwo` files must be accessible at debug time (either in the same directory or via `debuginfod`).

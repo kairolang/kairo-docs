@@ -187,9 +187,11 @@ clangd then knows every Kairo name the C++ file uses, and a jump to a Kairo decl
 
 ## How it works
 
-Each analysis is a separate `kals` process that type-checks one entry point and exits, so a compiler crash on half-typed code costs one stale answer, not the editor's connection. The server keeps the last good result and answers from it until a newer one arrives.
+The analysis runs in separate `kals` processes, so a compiler crash on half-typed code costs one stale answer, not the editor's connection. The server keeps the last good result and answers from it until a newer one arrives.
 
-There is no incremental analysis yet: a change re-checks the entry's import graph. That is a fraction of a second for a small project and much longer for a very large one.
+With `liveCheck` on (the default), each project entry's import graph is kept checked in a worker process, and an edit re-checks the edited file and the files that import it. Text that does not parse is checked on its own and not kept: its errors are shown, and the entry's index stays the last good one until the file parses again. Up to two entries hold a worker at once, since each keeps its whole checked graph in memory.
+
+Any other analysis is a process that type-checks one entry point and exits, re-checking the entry's whole import graph: with `liveCheck` off, for an entry past the two or one no project lists, for an edit a worker crashed or timed out on, and for the rest of a session in which an entry's worker keeps dying. That is a fraction of a second for a small project and much longer for a very large one.
 
 ## Not yet
 

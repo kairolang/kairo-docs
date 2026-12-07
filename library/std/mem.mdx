@@ -13,20 +13,20 @@ Heap allocation, re-exported from the core library.
 
 ```kairo
 pub import builtin::base::alloc::{
-    Allocator, Resizer, Reallocator, ZeroAllocator, ScopedAllocator, FullAllocator,
-    ScopedFullAllocator, Uninitialized, UninitializedSlice, uninitialized_from, AllocatorScope,
-    Global, System, create, try_create, destroy, create_slice, destroy_slice, alloc_raw,
-    free_raw, resize_raw, create_in, try_create_in, destroy_in, create_slice_in,
-    destroy_slice_in, alloc_in, release_in, alloc_bytes, free_bytes, alloc_zeroed, resize_bytes,
-    resize_in_place, try_resize_in_place, realloc_by_copy, set_oom_handler, oom,
+    Allocator, FullAllocator, Global, Reallocator, Resizer, ScopedAllocator,
+    ScopedFullAllocator, System, Uninitialized, UninitializedSlice, ZeroAllocator, alloc_bytes,
+    alloc_in, alloc_raw, alloc_zeroed, destroy, destroy_in, destroy_slice, destroy_slice_in,
+    free_bytes, free_raw, oom, realloc_by_copy, release_in, resize_bytes, resize_in_place,
+    resize_raw, set_oom_handler, try_resize_in_place, uninitialized_from,
 }
 ```
 
-Heap allocation API, re-exported from `builtin::base::alloc` so user code can write
-`std::create<T>(...)` and `std::destroy(p)`.
+Heap allocation API, re-exported from `builtin::base::alloc`. An object is made with
+`@create T(args)` (no function form) and freed with `@destroy p` or `std::destroy(p)`.
 
 The functions without an `_in` suffix use the allocator in effect: the innermost open
-`AllocatorScope` on this thread, otherwise `Global`. The `*_in<.., A>` functions name the
-allocator `A` explicitly. Each re-exported item is documented in the core library reference.
+allocator scope (`@set_scoped_allocator`) on this thread, otherwise `Global`. The
+`*_in<.., A>` functions name the allocator `A` explicitly. Each re-exported item is documented
+in the core library reference.
 
-Re-exported items: [`Allocator`](/docs/library/core/memory-allocation/#allocator), [`Resizer`](/docs/library/core/memory-allocation/#resizer), [`Reallocator`](/docs/library/core/memory-allocation/#reallocator), [`ZeroAllocator`](/docs/library/core/memory-allocation/#zeroallocator), [`ScopedAllocator`](/docs/library/core/memory-allocation/#scopedallocator), [`FullAllocator`](/docs/library/core/memory-allocation/#fullallocator), [`ScopedFullAllocator`](/docs/library/core/memory-allocation/#scopedfullallocator), [`Uninitialized`](/docs/library/core/memory-allocation/#uninitialized), [`UninitializedSlice`](/docs/library/core/memory-allocation/#uninitializedslice), [`uninitialized_from`](/docs/library/core/memory-allocation/#uninitialized_from), `AllocatorScope`, `Global`, `System`, `create`, `try_create`, `destroy`, `create_slice`, `destroy_slice`, [`alloc_raw`](/docs/library/core/memory-allocation/#alloc_raw), [`free_raw`](/docs/library/core/memory-allocation/#free_raw), `resize_raw`, `create_in`, `try_create_in`, `destroy_in`, `create_slice_in`, `destroy_slice_in`, `alloc_in`, `release_in`, `alloc_bytes`, `free_bytes`, `alloc_zeroed`, `resize_bytes`, `try_resize_in_place`, [`realloc_by_copy`](/docs/library/core/memory-allocation/#realloc_by_copy), [`set_oom_handler`](/docs/library/core/memory-allocation/#set_oom_handler), [`oom`](/docs/library/core/memory-allocation/#oom).
+Re-exported items: [`Allocator`](/docs/library/core/memory-allocation/#allocator), [`FullAllocator`](/docs/library/core/memory-allocation/#fullallocator), `Global`, [`Reallocator`](/docs/library/core/memory-allocation/#reallocator), [`Resizer`](/docs/library/core/memory-allocation/#resizer), [`ScopedAllocator`](/docs/library/core/memory-allocation/#scopedallocator), [`ScopedFullAllocator`](/docs/library/core/memory-allocation/#scopedfullallocator), `System`, [`Uninitialized`](/docs/library/core/memory-allocation/#uninitialized), [`UninitializedSlice`](/docs/library/core/memory-allocation/#uninitializedslice), [`ZeroAllocator`](/docs/library/core/memory-allocation/#zeroallocator), `alloc_bytes`, `alloc_in`, `alloc_raw`, `alloc_zeroed`, `destroy`, `destroy_in`, `destroy_slice`, `destroy_slice_in`, `free_bytes`, `free_raw`, [`oom`](/docs/library/core/memory-allocation/#oom), [`realloc_by_copy`](/docs/library/core/memory-allocation/#realloc_by_copy), `release_in`, `resize_bytes`, `resize_in_place`, `resize_raw`, [`set_oom_handler`](/docs/library/core/memory-allocation/#set_oom_handler), `try_resize_in_place`, [`uninitialized_from`](/docs/library/core/memory-allocation/#uninitialized_from).

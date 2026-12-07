@@ -454,6 +454,36 @@ Key patterns:
 - Nested `try`/`catch`: the outer one handles parse errors, the inner one handles handler panics. The outer `try` needs no catch-all: `ParseError` is the only error left in its body, and an arm for a type the body can't panic with would only draw a warning
 - `handle_client` is `priv` (an internal implementation detail)
 
+One request through `handle_client`:
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as Server
+    participant P as parse_request
+    participant R as Router
+    participant H as handler
+    C->>S: connect (tcp_accept)
+    S->>S: tcp_read(fd, 8192)
+    S->>P: parse_request(raw)
+    alt panics with ParseError
+        P--)S: ParseError
+        S->>S: Response::bad_request(e.message)
+    else parsed
+        S->>R: resolve(req)
+        R-->>S: first matching route, or not_found_handler
+        S->>H: handler(req)
+        alt the handler panics
+            H--)S: panic
+            S->>S: Response::internal_error()
+        else
+            H-->>S: Response
+        end
+    end
+    S->>C: tcp_write(fd, response.serialize())
+    S->>S: finally: tcp_close(fd), on every path
+```
+
 ---
 
 ## Putting It Together

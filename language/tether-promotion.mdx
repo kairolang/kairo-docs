@@ -8,6 +8,9 @@ parent: tether
 
 # Ownership and Promotion
 
+> [!WARNING]
+> Tether is not in %RELEASE%. `std::Unique`, `std::Shared` and `std::Weak` are not in the standard library yet: naming one is R021E (unknown type name), and `-ftether-writes` is rejected as an unknown flag. This page describes the intended design. See [Status](/docs/status/).
+
 Provenance and epochs govern whether an *access* is safe. A separate analysis governs *where a value lives and who frees it*. Its residuals are Tier P (transformable) or Tier N (unfixable), never Tier R there is no runtime check for "who owns this."
 
 When Tether determines that a heap pointer needs ownership semantics, it selects a [smart pointer type](/docs/language/pointers/#smart-pointer-promotion) from the pointer's whole-program usage. It emits a hard error naming the type to annotate, in every build mode. Under `-ftether-writes` it performs the promotion in the compiled program and warns.

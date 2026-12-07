@@ -57,7 +57,6 @@ Compiler builtins (`__builtin_*`) and target information.
 | [`__builtin_is_default_constructible`](#__builtin_is_default_constructible) | Returns true when `T()` is well formed. |
 | [`__builtin_is_assignable`](#__builtin_is_assignable) | Returns true when a `U` can be assigned to a `T`. |
 | [`__builtin_is_complete`](#__builtin_is_complete) | Returns true when `T` is a complete type at the point of evaluation (`requires { sizeof(T); }`). |
-| [`__builtin_is_declared`](#__builtin_is_declared) | Returns true when the path `P` names a declaration in the file the call is written in. |
 | [`__builtin_is_destructible`](#__builtin_is_destructible) | Returns true when a `T` can be destroyed. |
 | [`__builtin_ctz`](#__builtin_ctz) | Counts trailing zero bits of `v`, viewed as the unsigned type of `T`'s width. |
 | [`__builtin_clz`](#__builtin_clz) | Counts leading zero bits of `v`, viewed as the unsigned type of `T`'s width. |
@@ -78,7 +77,7 @@ Compiler builtins (`__builtin_*`) and target information.
 | [`__builtin_prefetch`](#__builtin_prefetch) | Hints that the cache line holding `ptr` will be accessed soon. |
 | [`__builtin_is_constant_evaluated`](#__builtin_is_constant_evaluated) | Returns true when evaluated during constant evaluation and false at run time. |
 | [`__builtin_constant_p`](#__builtin_constant_p) | Returns true when the optimizer can fold `v` to a compile-time constant at this call. |
-| [`__builtin_fn_speculatable`](#__builtin_fn_speculatable) | Returns true when a `fn` value says its function may be called on arguments the program never passed. |
+| [`__builtin_fn_speculatable`](#__builtin_fn_speculatable) | Returns true when `*f` is a `fn` value that says its function is speculatable: a call of it may be evaluated on arguments the program never passed it, provided every pointer reachable from those arguments is valid. |
 | [`__builtin_crash`](#__builtin_crash) | Writes `msg[0..len)` and a newline to stderr, then terminates the process with `exit_code` via `_Exit` (no atexit handlers, no destructors). |
 | [`__builtin_signal`](#__builtin_signal) | Writes `msg[0..len)` and a newline to stderr, then raises `signal` at its default action. |
 | [`__builtin_abort`](#__builtin_abort) | Terminates the process abnormally. |
@@ -106,15 +105,49 @@ Compiler builtins (`__builtin_*`) and target information.
 ## `MemoryOrder`
 
 ```kairo
-enum MemoryOrder derives i32 {
-    Relaxed, Consume, Acquire, Release, AcqRel, SeqCst,
-}
+enum MemoryOrder derives i32
 ```
 
 The memory ordering of an atomic operation or fence, with the C11 / C++11 meaning.
 
 The discriminants are `__ATOMIC_RELAXED` .. `__ATOMIC_SEQ_CST`, so a value converts straight
 to clang's `int` order argument.
+
+### `MemoryOrder.Relaxed`
+
+```kairo
+Relaxed
+```
+
+### `MemoryOrder.Consume`
+
+```kairo
+Consume
+```
+
+### `MemoryOrder.Acquire`
+
+```kairo
+Acquire
+```
+
+### `MemoryOrder.Release`
+
+```kairo
+Release
+```
+
+### `MemoryOrder.AcqRel`
+
+```kairo
+AcqRel
+```
+
+### `MemoryOrder.SeqCst`
+
+```kairo
+SeqCst
+```
 
 ## `__builtin_copy`
 
@@ -203,9 +236,7 @@ Reinterprets the object representation of `v` as a `T`. Maps to `__builtin_bit_c
 
 `__builtin_bit_cast` is a clang keyword, so no C++ declaration can carry the name directly.
 
-**Notes**
-
-`T` and `From` must be the same size and trivially copyable; clang rejects the call
+\*\*Note:\*\* `T` and `From` must be the same size and trivially copyable; clang rejects the call
 otherwise.
 
 ## `__builtin_launder`
@@ -231,8 +262,7 @@ Tells the optimizer that `ptr` is aligned to `align` and returns it. Implemented
 `__builtin_assume` on the address bits, so unlike clang's own form `align` need not be a
 constant.
 
-**Parameters**
-
+\### Parameters
 - `align`: A power of two.
 
 **Safety**
@@ -535,20 +565,6 @@ False for a class still being defined, e.g. a member of type `Vector<Self>`. Cla
 constraint's answer, so a constraint that asks `!is_complete || ...` is answered `true` for the
 recursive case and judged for real everywhere else.
 
-## `__builtin_is_declared`
-
-```kairo
-__builtin_is_declared<P>() -> bool
-```
-
-Returns true when the path `P` names a declaration in the file the call is written in, false otherwise.
-
-A path that names nothing is not an error. A template is named without arguments
-(`cxx::std::vector`). A class that is only forward-declared does not count. It folds before
-names are resolved, so it can decide a file-scope `eval if`, and in an extension's `requires`
-clause it makes the extension exist only where the path is declared (see
-[Extends](/docs/language/extends/#extensions-that-exist-only-where-a-name-is-declared)).
-
 ## `__builtin_is_destructible`
 
 ```kairo
@@ -621,8 +637,7 @@ fn <T> __builtin_add_overflow(a: T, b: T, result: *T) -> bool
 Computes `a + b`, stores the wrapped result in `*result` and returns true when the exact value
 did not fit in `T`. Maps to `__builtin_add_overflow`.
 
-**Parameters**
-
+\### Parameters
 - `result`: Receives the wrapped value even when the call returns true.
 
 ## `__builtin_sub_overflow`
@@ -634,8 +649,7 @@ fn <T> __builtin_sub_overflow(a: T, b: T, result: *T) -> bool
 Computes `a - b`, stores the wrapped result in `*result` and returns true when the exact value
 did not fit in `T`. Maps to `__builtin_sub_overflow`.
 
-**Parameters**
-
+\### Parameters
 - `result`: Receives the wrapped value even when the call returns true.
 
 ## `__builtin_mul_overflow`
@@ -647,8 +661,7 @@ fn <T> __builtin_mul_overflow(a: T, b: T, result: *T) -> bool
 Computes `a * b`, stores the wrapped result in `*result` and returns true when the exact value
 did not fit in `T`. Maps to `__builtin_mul_overflow`.
 
-**Parameters**
-
+\### Parameters
 - `result`: Receives the wrapped value even when the call returns true.
 
 ## `__builtin_expect`
@@ -709,8 +722,7 @@ Tells the optimizer that `cond` is true at this point. Maps to `__builtin_assume
 
 **Safety**
 
-If `cond` is false the behaviour is undefined in an optimized build. At `-O0` the
-condition is tested and a false one traps. `cond` is not evaluated for effects
+If `cond` is false the behaviour is undefined. `cond` is not evaluated for effects
 the program relies on.
 
 ## `__builtin_unpredictable`
@@ -731,10 +743,10 @@ inline fn __builtin_prefetch(ptr: unsafe *const u8, rw: i32 = 0, locality: i32 =
 Hints that the cache line holding `ptr` will be accessed soon. Maps to `__builtin_prefetch`;
 never faults, even for an invalid address.
 
-**Parameters**
-
+\### Parameters
 - `rw`: 0 for a read (default), anything else for a write.
-- `locality`: 0 (no reuse) to 3 (keep in all cache levels, the default); other values are treated as 3.
+- `locality`: 0 (no reuse) to 3 (keep in all cache levels, the default); other values are
+  treated as 3.
 
 ## `__builtin_is_constant_evaluated`
 
@@ -760,9 +772,19 @@ result proves nothing. Maps to `__builtin_constant_p`.
 inline fn <F> __builtin_fn_speculatable(f: *const F) -> bool
 ```
 
-Returns true when `*f` is a `fn` value that says its function is speculatable: a call of it may be evaluated on arguments the program never passed it, provided every pointer reachable from those arguments is valid. Such a call changes nothing and cannot stop the program. It reads the memory its arguments reach, and its time is bounded by the function's text.
+Returns true when `*f` is a `fn` value that says its function is speculatable: a call of it
+may be evaluated on arguments the program never passed it, provided every pointer reachable
+from those arguments is valid. Such a call changes nothing and cannot stop the program; it
+reads the memory those arguments reach, and it takes time, with a bound the function's text
+sets. The compiler says so for a predicate it proved has no effect, always returns, cannot
+stop the program, has no loop and reads through no pointer but its arguments and what they
+point at, in a value made from that function's name; the fact follows the value through
+every copy.
 
-The compiler says so for a predicate it proves has no effect, always returns, cannot stop the program, has no loop and reads through no pointer but its arguments and what they point at, in a value made from that function's name. The fact follows the value through every copy. A closure, a function reached any other way and a function the compiler could not prove all answer false. A false result proves nothing. `F` is the `fn` type; any other type answers false.
+The read is a run-time one that folds to a constant where the optimizer sees the value made.
+A false result proves nothing: a closure, a function reached any other way and a function
+the compiler could not prove all answer false. `F` is the `fn` type; any other type answers
+false.
 
 ## `__builtin_crash`
 
@@ -773,8 +795,7 @@ inline fn __builtin_crash(msg: *const u8, len: usize, exit_code: i32) -> !
 Writes `msg[0..len)` and a newline to stderr, then terminates the process with `exit_code` via
 `_Exit` (no atexit handlers, no destructors). Never returns.
 
-**Parameters**
-
+\### Parameters
 - `exit_code`: The process exit status.
 
 **Safety**
@@ -813,8 +834,7 @@ Atomically reads `*ptr`. Maps to `__atomic_load_n`.
 Pass `order` as a constant so the inlined helper folds it; a run-time order compiles to a
 switch.
 
-**Parameters**
-
+\### Parameters
 - `order`: `Relaxed`, `Consume`, `Acquire` or `SeqCst`.
 
 ## `__builtin_atomic_store`
@@ -825,8 +845,7 @@ fn <T> __builtin_atomic_store(ptr: *T, v: T, order: MemoryOrder)
 
 Atomically writes `v` to `*ptr`. Maps to `__atomic_store_n`.
 
-**Parameters**
-
+\### Parameters
 - `order`: `Relaxed`, `Release` or `SeqCst`.
 
 ## `__builtin_atomic_exchange`
@@ -854,11 +873,11 @@ fn <T> __builtin_atomic_cas(
 Compare-and-swap: if `*ptr == *expected`, stores `desired` and returns true; otherwise copies
 `*ptr` into `*expected` and returns false. Maps to `__atomic_compare_exchange_n`.
 
-**Parameters**
-
+\### Parameters
 - `weak`: A weak exchange may fail spuriously; use it in a retry loop.
 - `succ`: The order when the exchange happens.
-- `fail`: The order of the load when it does not; it may not be `Release` or `AcqRel` nor stronger than `succ`.
+- `fail`: The order of the load when it does not; it may not be `Release` or `AcqRel` nor
+  stronger than `succ`.
 
 ## `__builtin_atomic_fetch_add`
 
@@ -952,18 +971,156 @@ Returns true when atomic operations on a `T` are always lock-free. Maps to
 ## `TargetArch`
 
 ```kairo
-enum TargetArch { Unknown, X86, X86_64, Arm, AArch64, RiscV32, RiscV64, Wasm32, Wasm64, PowerPC64, LoongArch64 }
+enum TargetArch
 ```
 
 The CPU architecture family of the compilation target.
 
+### `TargetArch.Unknown`
+
+```kairo
+Unknown
+```
+
+### `TargetArch.X86`
+
+```kairo
+X86
+```
+
+### `TargetArch.X86_64`
+
+```kairo
+X86_64
+```
+
+### `TargetArch.Arm`
+
+```kairo
+Arm
+```
+
+### `TargetArch.AArch64`
+
+```kairo
+AArch64
+```
+
+### `TargetArch.RiscV32`
+
+```kairo
+RiscV32
+```
+
+### `TargetArch.RiscV64`
+
+```kairo
+RiscV64
+```
+
+### `TargetArch.Wasm32`
+
+```kairo
+Wasm32
+```
+
+### `TargetArch.Wasm64`
+
+```kairo
+Wasm64
+```
+
+### `TargetArch.PowerPC64`
+
+```kairo
+PowerPC64
+```
+
+### `TargetArch.LoongArch64`
+
+```kairo
+LoongArch64
+```
+
 ## `TargetOS`
 
 ```kairo
-enum TargetOS { Unknown, Linux, Windows, MacOS, IOS, FreeBSD, NetBSD, OpenBSD, Wasi, Emscripten, Android, Freestanding }
+enum TargetOS
 ```
 
 The operating system of the compilation target; `Freestanding` when none is detected.
+
+### `TargetOS.Unknown`
+
+```kairo
+Unknown
+```
+
+### `TargetOS.Linux`
+
+```kairo
+Linux
+```
+
+### `TargetOS.Windows`
+
+```kairo
+Windows
+```
+
+### `TargetOS.MacOS`
+
+```kairo
+MacOS
+```
+
+### `TargetOS.IOS`
+
+```kairo
+IOS
+```
+
+### `TargetOS.FreeBSD`
+
+```kairo
+FreeBSD
+```
+
+### `TargetOS.NetBSD`
+
+```kairo
+NetBSD
+```
+
+### `TargetOS.OpenBSD`
+
+```kairo
+OpenBSD
+```
+
+### `TargetOS.Wasi`
+
+```kairo
+Wasi
+```
+
+### `TargetOS.Emscripten`
+
+```kairo
+Emscripten
+```
+
+### `TargetOS.Android`
+
+```kairo
+Android
+```
+
+### `TargetOS.Freestanding`
+
+```kairo
+Freestanding
+```
 
 ## `TargetEnv`
 
@@ -1069,7 +1226,3 @@ eval fn __builtin_target_info() -> TargetInfo
 Returns a `TargetInfo` for the compilation target. Evaluated at compile time from clang's
 predefined macros and `__kairo_env_<env>__`, which the driver defines from the triple (nothing
 else tells musl from glibc).
-
-## See also
-
-- [Built-in Attributes](/docs/language/attributes-builtin/)

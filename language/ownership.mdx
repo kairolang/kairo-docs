@@ -156,7 +156,7 @@ The first condition is stronger than "no other pointer exists." Kairo permits ar
 
 ## Pointer Aliasing
 
-Kairo allows multiple pointers to the same value. There is no Rust-style exclusivity rule (one mutable xor many immutable) **in single-threaded code**. Multiple `*T` to the same location is legal, and writing through one pointer is visible through all others:
+Kairo allows multiple pointers to the same value. There is no exclusivity rule (at most one mutable pointer, or any number of const pointers) **in single-threaded code** unless the declaration is [`@strict`](/docs/language/tether-threading/#exclusivity-under-strict). Multiple `*T` to the same location is legal, and writing through one pointer is visible through all others:
 
 ```kairo
 var x = 42
@@ -215,7 +215,7 @@ Tether detects this through [`.amt` summaries](/docs/language/tether-internals/#
 fn make() -> *i32 {
     var x = 42
     return &x
-    // error: &x escapes make(); fix: var x = @create i32(); *x = 42, returned as std::Unique<i32>
+    // error: &x escapes make(); fix: var x = @create i32(); *x = 42, returned as the promoted owner type
 }
 ```
 
@@ -226,7 +226,7 @@ A stack escape of a heap-promotable value is **an error with a mechanical fix (T
 
 ### What Tether does not enforce
 
-Tether does not prevent multiple mutable pointers to the same value in single-threaded code. This is intentional many valid patterns require mutable aliasing (parent/child pointers, graph structures, cache-and-source patterns). The tradeoff: Kairo allows more programs than Rust at the cost of not statically preventing all aliasing bugs. Tether catches the ones that are provably wrong (dangling, invalidation, and across a thread boundary races) and lets the rest through.
+Tether does not prevent multiple mutable pointers to the same value in single-threaded code. This is intentional many valid patterns require mutable aliasing (parent/child pointers, graph structures, cache-and-source patterns). The tradeoff: Kairo allows more programs at the cost of not statically preventing all aliasing bugs; `@strict` opts a variable or type into the exclusivity check. Tether catches the ones that are provably wrong (dangling, invalidation, and across a thread boundary races) and lets the rest through.
 
 ### noalias optimization
 
@@ -235,6 +235,8 @@ When Tether proves that two pointers do not alias (point to different allocation
 ---
 
 ## Smart Pointer Promotion and Aliasing
+
+`std::Unique`, `std::Shared` and `std::Weak` are not in the standard library in %RELEASE% (naming one is R021E), and Tether is not in this release. The examples below show the intended design.
 
 When a heap pointer needs ownership semantics, the aliasing pattern determines which [smart pointer](/docs/language/pointers/#smart-pointer-promotion) type Tether names in the fix. Tether does not change the type unless `-ftether-writes` is set. See [Tether Ownership and Promotion](/docs/language/tether-promotion/#ownership-and-promotion).
 
@@ -366,7 +368,7 @@ fn example() {
 // destruction order: c, b, a
 ```
 
-For smart pointers promoted by Tether:
+For smart pointers promoted by Tether (not in %RELEASE%; the types do not exist in the standard library yet):
 
 - `std::Unique<T>`: the object destructor runs at the end of the owning binding's lexical scope, in reverse declaration order.
 - `std::Shared<T>`: each binding decrements the reference count at its own scope boundary in reverse declaration order; the *object* destructor and deallocation run once, when the last `Shared` reference's scope ends. The decrement order is lexical and deterministic; the object destructor fires at the final owner, which is not necessarily the last-declared binding in any single scope. See [Tether Destruction Timing](/docs/language/tether/#destruction-timing).

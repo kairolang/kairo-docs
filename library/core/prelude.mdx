@@ -13,6 +13,7 @@ What every file sees without an import.
 
 | Name | Summary |
 | --- | --- |
+| [`__builtin_library_edition`](#__builtin_library_edition) | Marks this library for the compiler: `string`, `Vector`, `HashMap` and `HashSet` are move-only two-word records. |
 | [`null_t`](#null_t) | The type of the `null` constant. |
 | [`Null`](#null) | The type behind `T?`. |
 | [`__builtin_niche_of`](#__builtin_niche_of) | Counts the bit patterns a `T` never holds, which the layout engine uses to store a `T?` without a tag: 1 for a pointer, the values past a plain enum's or an ADT tag's range, a record's first field's niches, and 0 for anything else. |
@@ -26,6 +27,16 @@ What every file sees without an import.
 | [`__builtin_is_struct`](#__builtin_is_struct) | Returns true when `T` is a `struct`. |
 | [`__builtin_is_tuple`](#__builtin_is_tuple) | Returns true when `T` is a tuple type. |
 | [`__builtin_tuple_arity`](#__builtin_tuple_arity) | Returns the number of elements of the tuple type `T`. |
+
+## `__builtin_library_edition`
+
+```kairo
+eval __builtin_library_edition: u32
+```
+
+Marks this library for the compiler: `string`, `Vector`, `HashMap` and `HashSet` are move-only
+two-word records. The compiler reads the declaration's presence to choose the literal
+entry points, member names and layouts it lowers against; nothing reads the value.
 
 ## `null_t`
 
@@ -52,9 +63,7 @@ destroyed exactly once, and copy and move follow `T`'s own. Every implicit `T ->
 `__value()`, and `==` when `T` has one. The compiler may lay it out niche-filled (a null
 pointer as the null case, for instance), so nothing may depend on the layout.
 
-**See also**
-
-\_\_builtin\_niche\_of
+See `__builtin_niche_of`.
 
 ### `Null.Value`
 

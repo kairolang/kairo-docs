@@ -46,8 +46,7 @@ file:line:col), so nothing is formatted at crash time. The runtime writes it and
 stderr and aborts. `-> !` makes the failing arm `Never`. Not a panic: no `try` catches it and
 it is in no panic set.
 
-**Parameters**
-
+\### Parameters
 - `msg`: Pointer to `len` bytes of message.
 
 **Safety**
@@ -68,9 +67,7 @@ runtime, which writes at most `KAIRO_RT_CRASH_MAX` (4096) bytes of them and runs
 method. A literal costs no allocation. `-> !`, so a call ends its path for the flow checks.
 Not a panic.
 
-**See also**
-
-crash!
+See `crash!`.
 
 ## `PanicCatch`
 

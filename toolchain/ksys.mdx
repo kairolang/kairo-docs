@@ -5,7 +5,7 @@ description: "ksys, the Kairo sysroot generator: builds the C library and C++ ru
 
 # ksys
 
-`ksys` builds a **sysroot** (a target's C library, headers, C++ runtimes and compiler runtime) from sources shipped inside the toolchain, the way Zig builds its libc on demand. There is no per-target download: the release archive holds one input tree and the compiler, and the first time you ask for a target the toolchain builds its sysroot and caches it.
+`ksys` builds a **sysroot** (a target's C library, headers, C++ runtimes and compiler runtime) from sources shipped inside the toolchain, on demand. There is no per-target download: the release archive holds one input tree and the compiler, and the first time you ask for a target the toolchain builds its sysroot and caches it.
 
 You rarely run `ksys` yourself. `kairo` and `kcc` call the same code in-process, so this is all it takes:
 
@@ -25,6 +25,22 @@ For `--target T` with no `--sysroot`, `--freestanding` or `--macos-sdk`, the dri
 3. a build with `ksys`, when the install has its input tree (`share/kairo/sysroot`).
 
 `--no-sysroot-build` turns step 3 into a refusal. A build that has no input tree to work from is not attempted, and the compiler warns with `P008W` and names `--sysroot`, as before. `--help`, `--version`, `--explain` and the info queries never build; `--version` reports a cached sysroot but does not create one.
+
+The lookup for `--target T`:
+
+```mermaid
+flowchart TD
+    S["--target T, with no --sysroot, --freestanding or --macos-sdk"] --> A{"#lt;install#gt;/sysroot/#lt;name#gt; exists?"}
+    A -- "yes" --> USE["use it"]
+    A -- "no" --> B{"in the cache?"}
+    B -- "yes" --> USE
+    B -- "no" --> C{"does the install have its input tree,<br>share/kairo/sysroot?"}
+    C -- "yes" --> K["build it with ksys, first time only"]
+    K --> USE
+    C -- "no" --> W["not attempted: warning P008W, naming --sysroot"]
+    K -.->|"with --no-sysroot-build"| R["refused: P009E"]
+    K -.->|"a stage or the validation fails"| X["P010E"]
+```
 
 ```sh
 kairo --target=riscv32-linux-musl --no-sysroot-build main.k   # refuse instead of build
@@ -86,7 +102,7 @@ A target is a name of the form `<arch>-<os>[-<env>][-glibc<version>]`, or any cl
 | `x86_64-linux-gnu.2.17` | `x86_64-linux-gnu-glibc2.17` | `x86_64-unknown-linux-gnu` |
 | `armv7-linux-gnueabihf-glibc2.31` | the same | `armv7-unknown-linux-gnueabihf` |
 
-The glibc version can be written two ways: `-glibc<X.Y>` at the end of the name, or Zig's `.<X.Y>` suffix after the environment (`x86_64-linux-gnu.2.17`). A glibc target without a version builds against glibc 2.31, the floor the shipped roots use, so its programs run on any distribution with glibc 2.31 or newer. Any version from 2.17 to 2.42 is available (`riscv32` from 2.33, `loongarch64` from 2.36); a version outside the architecture's range is refused.
+The glibc version can be written two ways: `-glibc<X.Y>` at the end of the name, or a `.<X.Y>` suffix after the environment (`x86_64-linux-gnu.2.17`). A glibc target without a version builds against glibc 2.31, the floor the shipped roots use, so its programs run on any distribution with glibc 2.31 or newer. Any version from 2.17 to 2.42 is available (`riscv32` from 2.33, `loongarch64` from 2.36); a version outside the architecture's range is refused.
 
 32-bit Arm on Linux is always hard-float (`gnueabihf`, `musleabihf`): the name carries no float ABI, so a soft-float triple is refused. A name that is not a sysroot name, or that matches several, stops with an error listing the candidates.
 
@@ -100,11 +116,12 @@ Any well-formed triple names a target. Whether it can be built is then decided i
 |---|---|
 | Location | `$KAIRO_SYSROOT_CACHE`, else `sysroot/` under the toolchain cache root |
 | Toolchain cache root | `$KAIRO_CACHE_DIR`, else `$XDG_CACHE_HOME/kairo`, else `~/.cache/kairo`, else `%LOCALAPPDATA%\kairo` on Windows |
+| Off | `KAIRO_NO_CACHE=1` has `ksys` neither read nor write the cache |
 | Layout | `sysroots/<key>/` the finished sysroots, `by-name/<name>` the entry the driver looks up, `stage/` the build stages, `locks/` |
 
-A sysroot's key covers its inputs and the toolchain's own build, so a new toolchain builds fresh sysroots instead of reusing stale ones. Two compiles of the same target at once wait on one build. Delete the directory at any time: it is only a cache. `ksys gc` drops sysroots nothing names and stage directories older than 30 days.
+A sysroot's key covers its inputs and the toolchain's own build, so a new toolchain builds fresh sysroots instead of reusing stale ones. A sysroot's `SYSROOT.toml` records the LLVM version its C++ runtimes and compiler-rt were built with; a root from another LLVM major is refused by the link and by `ksys validate`, with the `ksys build` command that rebuilds it. A `SYSROOT.toml` without `llvm_version` is a root of your own and is not checked. Two compiles of the same target at once wait on one build. Delete the directory at any time: it is only a cache. `ksys gc` drops sysroots nothing names and stage directories older than 30 days.
 
-**The share** is the input tree: the libc sources and headers, the glibc symbol lists, the mingw-w64 and wasi-libc sources, the BSD base trees, the Linux UAPI headers and the licenses of all of it. It is at `<install>/share/kairo/sysroot`, or wherever `$KAIRO_SYSROOT_SHARE` or `--share` points. Every input is checked against a recorded hash before anything is built, and the toolchain refuses a share that does not match it. The C++ runtimes are built from `<install>/share/kairo/runtimes`, whose `REVISION` must equal `ksys --print-runtimes-revision`.
+**The share** is the input tree: the libc sources and headers, the glibc symbol lists, the mingw-w64 and wasi-libc sources, the BSD base trees, the Linux UAPI headers, the Linux syscall tables and the licenses of all of it. It is at `<install>/share/kairo/sysroot`, or wherever `$KAIRO_SYSROOT_SHARE` or `--share` points. Every input is checked against a recorded hash before anything is built, and the toolchain refuses a share that does not match it. The C++ runtimes are built from `<install>/share/kairo/runtimes`, whose `REVISION` must equal `ksys --print-runtimes-revision`.
 
 A generated sysroot carries the licenses of the parts it was built from in `LICENSES/`, so you may ship it, for example inside a container image.
 
@@ -169,8 +186,24 @@ That is 48 targets (`arm64e` compiles but is not linkable). Any glibc version in
 - C++ on big-endian `powerpc64` with glibc: it links C, but libc++abi fails to link;
 - other FreeBSD and NetBSD versions, which come from trimmed base-system files.
 
-The new glibc architectures (PowerPC, s390x, MIPS, LoongArch, `aarch64_be`, `riscv32`) are tested by linking, not by running, because there is no target glibc to run them under emulation here. Every musl target runs its test programs under QEMU. `thumbv7` code is compiled as 32-bit Arm (A32), not Thumb.
+The new glibc architectures (PowerPC, s390x, MIPS, LoongArch, `aarch64_be`, `riscv32`) are tested by linking, not by running, because there is no target glibc to run them under emulation here. Every musl target runs its test programs under QEMU. `thumbv7` targets compile C, C++ and Kairo code as Thumb-2. Assembly files assemble as 32-bit Arm (A32) unless they say `.thumb` or get `-Wa,-mthumb`, as with clang; musl's own assembly routines are A32.
 
-The toolchain's LLVM has 16 backends plus the experimental Xtensa (X86, AArch64, ARM, RISC-V, WebAssembly, PowerPC, SystemZ, MIPS, LoongArch, Sparc, AVR, MSP430, BPF, NVPTX, AMDGPU, SPIRV), so `kcc` can compile C and C++ for those targets with `--freestanding` or your own `--sysroot`. The 0.2.0 binaries carry only the first five.
+### glibc sysroots are link-only
+
+A glibc sysroot that `ksys` builds holds headers, start files and stand-ins for the shared libraries. The stand-ins export the same versioned symbols as the real `libc.so.6`, `ld-linux-*.so` and the rest, which is all a link needs, but they contain no C library. A program or shared library linked against such a root runs on any machine whose glibc is that version or newer. It cannot run against the root itself. Running the root's dynamic loader, one of its libraries, or a program whose interpreter is that loader (for example `qemu-aarch64 -L <that root> ./app`) prints this message and exits with status 127:
+
+```text
+ld-linux-aarch64.so.1: a link-only glibc stand-in built by ksys; it cannot run programs.
+Run the program against the real glibc of the target: on the target machine, or with qemu-aarch64 -L <a real glibc root>.
+```
+
+To run a cross-built glibc program, use the real glibc of the target:
+
+- on the target machine itself, or
+- under QEMU user emulation with a real glibc root for that architecture: `qemu-aarch64 -L /usr/aarch64-linux-gnu ./app`. A distribution's cross libc package provides one (`libc6-arm64-cross` on Debian and Ubuntu, `aarch64-linux-gnu-glibc` on Arch), as does a target root filesystem. Without `-L`, QEMU looks for the loader at the host path `/lib/ld-linux-aarch64.so.1`.
+
+The glibc 2.31 root shipped for the host holds real glibc libraries, not stand-ins.
+
+The toolchain's LLVM has 16 backends plus the experimental Xtensa (X86, AArch64, ARM, RISC-V, WebAssembly, PowerPC, SystemZ, MIPS, LoongArch, Sparc, AVR, MSP430, BPF, NVPTX, AMDGPU, SPIRV), so `kcc` can compile C and C++ for those targets with `--freestanding` or your own `--sysroot`.
 
 See [kairo](/docs/toolchain/kairo/) and [kcc](/docs/toolchain/kcc/) for the flags, and [kairo, kcc & Cross-compilation](/docs/language/c-cpp-toolchain/) for the toolchain model.

@@ -17,15 +17,19 @@ kairo --type-check-only main.k
 
 | Flag | Meaning |
 |---|---|
-| `--print-kairo-passes` | list Kairo's own optimisation passes (`spec-devirt`, `alloc-model`, `alloc-split`), where each runs, and whether it is on at the current `-O` |
-| `--disable-kairo-pass=<name>` | turn one of them off (repeatable); an unknown name is an error that lists the passes. `alloc-split` gives the global heap a path of its own through `@create` / `@destroy` (an allocation and its free that pick their allocator at run time), so LLVM removes an unused allocation and its free as it does for `malloc` / `free`; it runs above `-O0` and not under `-Os` / `-Oz`, and needs `alloc-model` on |
+| `--print-kairo-passes` | list Kairo's own optimisation passes (`spec-devirt`, `alloc-model`, `alloc-split`, `guard-hoist`, `strip-mine`), where each runs, and whether it is on at the current `-O` |
+| `--disable-kairo-pass=<name>` | turn one of them off (repeatable); an unknown name is an error that lists the passes. `alloc-split` gives the global heap a path of its own through `@create` / `@destroy` (an allocation and its free that pick their allocator at run time), so LLVM removes an unused allocation and its free as it does for `malloc` / `free`; it runs above `-O0` and not under `-Os` / `-Oz`, and needs `alloc-model` on. `guard-hoist` tests once, ahead of an `if`, a check both arms open with, such as the bounds check of an `arr[k]` stored in both arms, so the arms can merge; it runs above `-O0`. For `spec-devirt`, clang's single-target speculative devirtualization is turned off as well |
 | `-o <file>` | output name |
 | `-c`, `-S` | stop after the object / assembly |
+| `--kairo-lib` | link the builtin library, std and the runtime into a link whose inputs are Kairo objects with no Kairo source: `kairo -c q.k -o q.o`, then `kairo q.o --kairo-lib -o app`. Without it that link fails with undefined builtin symbols (`L002E`). [kcc](/docs/toolchain/kcc/) sets it whenever it links |
 | `--emit=obj,asm,llvm-ir,llvm-bc` | choose the outputs. `obj` alone links; one other kind stops there and `-o` names that file; two or more kinds link only with `-o`, which names the executable, and the kinds are written beside it. Empty or repeated items change nothing (`obj,` is `obj`) |
 | `--emit-headers=<dir>` | write one C++ header per module ([Using Kairo in C++](/docs/language/c-cpp-exposing/)). A header that defines a `@relocatable` record carries a three-line `#if` / `#error` guard after `#pragma once`, so a compiler other than Clang refuses it. A module in an import cycle also gets `X.decl.hh` beside `X.hh`; a C++ file only ever includes `X.hh`. |
 | `-D NAME=VALUE` | defines the macro `NAME!`; C++ headers see `--cxx-define`, not `-D` |
+| `--cxx-define NAME=VALUE`, `--cxx-undefine NAME` | define or undefine a macro for C and C++ headers and inputs; they apply in command-line order, as clang's `-D` and `-U` do: the last one for a name wins. The runtime a link carries compiles without the user's `--ffi-include`, `--cxx-define` and `--cxx-undefine` |
 | `--type-check-only` | parse and check without generating code |
 | `--target=<triple>`, `--sysroot=<dir>`, `--freestanding`, `--native` | [cross-compilation and sysroots](/docs/language/c-cpp-toolchain/#cross-compilation) |
+| `--linker-arg=<arg>` | pass one argument to the linker (ld.lld, ld64.lld, lld-link or wasm-ld), after kairo's own; repeatable, and the arguments keep their order. Glue a value that starts with `-` with `=`. `--ld-flags=<arg>` is the same flag, and `-Xlinker <arg>` (or `--Xlinker`) is its clang spelling; all three share one ordered list |
+| `--heaplib=kairo\|libc` | the heap behind C `malloc` and C++ `operator new` in a link; default `kairo` when the link holds Kairo code, else `libc` ([kcc](/docs/toolchain/kcc/#-heaplib)) |
 | `--no-sysroot-build` | with `--target` and no installed or cached sysroot, refuse (`P009E`, exit 2) instead of building one with [ksys](/docs/toolchain/ksys/) |
 | `--sysroot-exact` | use `--sysroot` exactly as given: never substitute a bundled or cached sysroot for the target (what `ksys` itself relies on when it compiles the runtimes) |
 | `--print-runtimes-revision` | print the LLVM runtimes revision this compiler was built from, and exit |
@@ -33,19 +37,24 @@ kairo --type-check-only main.k
 | `--sema-threads=N`, `--codegen-threads=N`, `--threads=N` | parallelism of type checking and code generation |
 | `--interface-pch=auto\|on\|off` | share precompiled Kairo interfaces between files |
 | `--cache-dir <dir>`, `--force-recompile` | [incremental compilation](/docs/language/c-cpp-toolchain/#incremental-compilation): unchanged files skip code generation |
+| `--no-cache` | bypass every persistent cache and precompiled library, for reads and writes: the library, runtime and link-time-optimisation objects, incremental objects and records, and sysroots under the cache directory. `KAIRO_NO_CACHE=1` does the same, and `kcc`, `kld` and `ksys` read it. `-v` says caches are off. A sysroot in `KAIRO_SYSROOT_CACHE` is still used |
 | `-finfer-purity` / `-fno-infer-purity` | infer `const` / `@pure` for functions that make no promise (on by default) |
 | `-fimplicit-conv` / `-fno-implicit-conv` | Kairo's implicit conversions ([Conversion Lattice](/docs/language/conversion-lattice/)); on by default. Applies to your files only: the builtin and std libraries always compile with the default rules |
 | `-funwind`, `-fcxx-implicit-conv` | apply to your own files only; the standard library always compiles without unwinding (every function is `nounwind`) and without C++ implicit conversions |
 | `-fcxx-implicit-conv` / `-fno-cxx-implicit-conv` | at a call into C++, apply the implicit conversions C++ would (one converting constructor or conversion operator; a string literal as its `const char[N]`); off by default, so such an argument needs ` as T` |
 | `-Wconst-self` | opt-in lint for methods that could take `const self` |
+| `-Wfield-order` | opt-in: OPT003W on every record whose declared order wastes padding, including those the compiler stores in a better order |
+| `-fnonnull-safe-pointers` | tell the optimizer that a safe pointer (`*T`) is never null: its parameters, returned values and field reads; off by default |
 | `--error-format=...`, `--explain <CODE>`, `--diag-show-ids` | diagnostics: `--explain` prints the long form of a code |
 | `--mcpu <cpu>`, `--march <cpu>`, `--mtune <cpu>` | the CPU to compile for and to tune for; each takes `native` for the host's CPU (`--mcpu native` is an error with `--target`; `--mtune native` is an error for a target of another architecture, any x86 counting as one). `--mcpu baseline` is the target's default CPU, see [Host CPU](#host-cpu) |
-| `--print-target-info` | print the target a compile with the same flags uses (triple, architecture, ABI, pointer width, endianness, object format, data layout and CPU, after `--target`, `--m32`/`--m64`, `--mcpu` and `--march`), and exit. The CPU line reads `CPU:` when `--mcpu` was given, `Host CPU:` (plus `Tune CPU:` when the tuning CPU differs) under the [host CPU default](#host-cpu), and `Default CPU:` otherwise |
+| `--print-target-info` | print the target a compile with the same flags uses (triple, architecture, ABI, pointer width, endianness, object format, data layout and CPU, after `--target`, `--m32`/`--m64`, `--mcpu` and `--march`), and exit. The CPU line reads `CPU:` when `--mcpu` was given, `Host CPU:` (plus `Tune CPU:` when the tuning CPU differs) under the [host CPU default](#host-cpu), and `Default CPU:` otherwise; it needs no input file |
 | `--fp-contract=on\|off\|fast` | floating-point contraction: `on` lets a multiply and an add within one expression fuse into one FMA, `off` rounds every operation on its own, `fast` fuses across statements too. The default is `on` where the target has a fused multiply-add (arm64, x86-64-v3 and up, any CPU with FMA) and `off` elsewhere. Given explicitly, it wins over `--fp-model` ([Compliance](/docs/compilence/#floating-point-ieee-754-2019)) |
+| `-fgc-sections` / `-fno-gc-sections` | drop unreferenced sections at link time (`--gc-sections`, `-dead_strip` on Mach-O, `-opt:ref` on COFF); on by default at `-O1` and above, off at `-O0` and `-Og`. Kairo files are compiled with a section per function and per global while it is on, so unused functions and tables leave the binary; C and C++ inputs keep clang's layout |
 | `-fdelete-null-pointer-checks` / `-fno-delete-null-pointer-checks` | let the optimizer drop null checks after a dereference; off by default, so the checks are kept |
 | `--print-macros` | list the file's module-level macros; a macro defined in a block is not listed |
 | `--print-stats`, `-v` | timings, counts, and what each step did Also, in a build with an import cycle, the number of re-export fixpoint rounds |
 | `--init [dir]` | create a project in `dir` (default: the current directory) and exit; see [Starting a project](#starting-a-project) |
+| `--remap-path-prefix=<old>=<new>` | replace the prefix `old` with `new` in every source path the output carries: debug info, coverage mappings, panic locations, crash messages and `file!`; repeatable, and when several prefixes match, the one whose `old` sorts last wins |
 | `--help`, `--help-hidden` | list the flags; `--help-hidden` adds internal and not-yet-implemented ones |
 
 On x86, `--march` names a CPU as `--mcpu` does, and an unknown one is an error (P006E) before compilation starts. `--print-ast=tree` lists a struct's and union's constructors and operators as well as its fields.
@@ -92,11 +101,58 @@ The builds write `build/debug/my-app` (`-O0 -g`) and `build/release/my-app` (`-O
 
 `--target=<triple>` compiles for another platform. The first time you name a target whose sysroot is neither shipped in the install (`<install>/sysroot/`) nor already cached, `kairo` builds it in-process from the sources the toolchain ships and prints `building sysroot for <name>, first time only`. Later builds reuse the cached root. `--sysroot=<dir>` names a root you already have, `--freestanding` compiles without one, and `--no-sysroot-build` turns the automatic build into an error. A failed build is `P010E` (exit 3); a refusal is `P009E` (exit 2). The `*-apple-macosx` and `*-windows-msvc` targets need your own SDK and are never built this way ([ksys](/docs/toolchain/ksys/#targets-that-need-your-sdk)). Target names, including the glibc version suffix (`x86_64-linux-gnu.2.17`), the cache and `KAIRO_SYSROOT_CACHE` are on the [ksys](/docs/toolchain/ksys/) page.
 
+WebAssembly programs build for `--target=wasm32-wasi`. A WebAssembly triple with no operating system (`wasm32-unknown-unknown`, `wasm32`, `wasm64-unknown-unknown`) is refused with P011E before anything is built when the build holds Kairo code: it has no C library, which Kairo's runtime needs. A plain C or C++ build for it goes ahead, as with clang. A `wasm32-wasi` module runs in a browser as well; see [Kairo in the browser](#kairo-in-the-browser).
+
 Pretty diagnostics show the location as `file:line:col`. On a terminal a build prints a single status line (`parse`, `sema`, `codegen` with counts) that disappears before any diagnostic appears.
 
 `kairo` finds its standard library, runtime and clang resources relative to its own location, so an unpacked release runs without flags. `python3 build.py` stages the same layout when building from source ([Installation](/docs/install/#building-from-source)). See also [kcc](/docs/toolchain/kcc/), [ksys](/docs/toolchain/ksys/), [kld](/docs/toolchain/kld/) and [kfmt](/docs/toolchain/kfmt/).
 
-A file inside a copy of the builtin or standard library, such as `Lib/std/io.k` of a source checkout, is checked against the copy it is in, and the directory beside it that holds the other library is used too, so `cd Lib && kairo std/io.k --type-check-only` uses the checkout as a whole. `--builtins-dir` and `--std-dir` still override, and a file outside every library uses the installed copies.
+A file inside a copy of the builtin, standard or os library, such as `Lib/std/io.k` of a source checkout, is checked against the copy it is in, and the directory beside it that holds the other library is used too, so `cd Lib && kairo std/io.k --type-check-only` uses the checkout as a whole. `--builtins-dir`, `--std-dir` and `--os-dir` still override, and a file outside every library uses the installed copies.
+
+### Kairo in the browser
+
+A `wasm32-wasi` module runs in a browser: give the instance the WASI imports it uses (small stubs are enough for a module that does not print or read files) and call the functions it exports. Mark each function JavaScript calls with [`@export("name")`](/docs/language/attributes-builtin/#export), and declare each JavaScript function Kairo calls as a body-less `ffi "c"` function. `--linker-arg=--import-undefined` makes those imports of the module (module `env`) for the page to supply, where they would otherwise be undefined symbols.
+
+```kairo
+// dom.k
+ffi "c" fn js_set_text(id: i32, value: i64)    // supplied by the page
+
+@export("render")
+pub fn render(n: i32) -> i32 {
+    var a: i64 = 0
+    var b: i64 = 1
+    for i in 0..n {
+        var t = a + b
+        a = b
+        b = t
+    }
+
+    js_set_text(n, a)
+    return n
+}
+
+fn main() -> i32 {
+    return 0
+}
+```
+
+```sh
+kairo dom.k --target=wasm32-wasi --linker-arg=--import-undefined -o dom.wasm
+```
+
+```js
+const mod = await WebAssembly.compile(await (await fetch('dom.wasm')).arrayBuffer());
+const wasi = {};
+for (const i of WebAssembly.Module.imports(mod))
+    if (i.module === 'wasi_snapshot_preview1') wasi[i.name] = () => 0;
+const inst = await WebAssembly.instantiate(mod, {
+    wasi_snapshot_preview1: wasi,
+    env: { js_set_text: (id, v) => { document.getElementById('cell' + id).textContent = v; } },
+});
+inst.exports.render(90);    // fib(90), computed in Kairo
+```
+
+An `i64` crosses to JavaScript as a `BigInt`. The module exports `_start` too, which runs `main`; a page that only calls exports need not call it. `--wasm-export=<symbol>` exports any other symbol by its linker name.
 
 ### Move checking across C++
 

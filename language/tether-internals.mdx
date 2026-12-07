@@ -24,7 +24,7 @@ A Kairo pointer handed to C++ has its allocation's epoch frozen pessimistically:
 
 ### Smart-pointer and reference parameters
 
-C++ functions using [smart-pointer or reference types](/docs/language/c-cpp-calling/#pointers-and-references) map automatically and require no `unsafe`:
+Tether is not in %RELEASE%, and the `std::Unique`, `std::Shared` and `std::Weak` types in the table below are not in the standard library yet. This is the intended mapping for C++ functions using [smart-pointer or reference types](/docs/language/c-cpp-calling/#pointers-and-references), which then require no `unsafe`:
 
 | C++ type             | Kairo Tether type            | Requires `unsafe` |
 |----------------------|---------------------------|-------------------|
@@ -121,7 +121,7 @@ This is what licenses emitting a bare `mov`. The full proof belongs in the Tethe
 Some facts Tether uses cannot be proven from Kairo source. Each one is recorded in a list the build emits next to its output, so the soundness claim for a program is exactly "safe, given these assumptions" and the assumptions are visible:
 
 - a C or C++ argument classified non-retained or thread-local by [walking the callee's body](#walking-a-c-body)
-- a function [declared single-threaded](/docs/language/tether-threading/#entry-from-c-and-c) although C++ can reach it
+- a function with an explicit `@relaxed` that Tether would otherwise lower to `@strict` (one C or C++ can reach: [exposed, a C++ virtual override, or a callable passed into C or C++](/docs/language/tether-threading/#entry-from-c-and-c)); `@relaxed` is the stated single-threaded contract
 - an import annotated as non-crossing
 - an `assume`/launder that transfers responsibility for a tainted pointer to the programmer
 

@@ -69,7 +69,7 @@ Usable bytes before the next growth; the block has `cap + 1` bytes for the NUL.
 ### `FmtBuf.FmtBuf`
 
 ```kairo
-fn FmtBuf(self, cap: usize)
+inline fn FmtBuf(self, cap: usize)
 ```
 
 Creates a buffer bounded to `cap` bytes, as the lowering does with a compile-time bound.
@@ -77,6 +77,8 @@ Creates a buffer bounded to `cap` bytes, as the lowering does with a compile-tim
 Below 128 it uses the inline storage (growing to the heap only if the text outgrows it);
 from
 128 up the heap block is allocated now, sized once.
+
+Inline: every f-string's bound is a constant, so the branch folds at the call site.
 
 ### `FmtBuf.FmtBuf`
 
@@ -126,9 +128,7 @@ Appends a string hole. With `spec == 0` the string is copied as is; otherwise pr
 truncates to that many codepoints, `?` quotes and escapes, and width/fill/alignment pad
 (default left-aligned).
 
-**Notes**
-
-With `?`, width and alignment are not applied (the quoted text is written unpadded).
+\*\*Note:\*\* With `?`, width and alignment are not applied (the quoted text is written unpadded).
 
 ### `FmtBuf.put_bool`
 
@@ -374,15 +374,13 @@ fn put_ptr(self, addr: usize, name: *const u8, name_len: usize, spec: u64)
 
 Appends a pointer hole as `<name> @ 0x<hex>`, or `&null` for address 0.
 
-**Parameters**
-
+\### Parameters
 - `addr`: the pointer's address.
 - `name`: the pointee's spelling, a constant at the call site.
 - `name_len`: byte length of `name`.
-
-**Notes**
-
-`spec` is currently ignored.
+- `spec`: width, fill and alignment pad the whole text, right-aligned by default as numbers are;
+  fill goes only before and after the text, never inside it.
+  Any other part of a spec on an address hole is a compile error (SC036E).
 
 ### `FmtBuf.finish`
 
@@ -392,9 +390,9 @@ inline fn finish(self) -> string
 
 Hands the buffer over as an owned `string`, NUL-terminated, and empties this FmtBuf.
 
-A spilled buffer's heap block is passed on as is; an inline one is copied to a new
-allocation of exactly `len + 1` bytes. Afterwards `data` is null and the buffer may be
-written again.
+A spilled buffer's heap block becomes the string's block as it stands; inline text is
+copied to a block of exactly its length; no text is the empty literal. Afterwards `data`
+is null and the buffer may be written again.
 
 ### `FmtBuf.view`
 
@@ -406,10 +404,7 @@ Returns the text so far as a borrowed `string` (capacity 0), without copying.
 
 Valid until this FmtBuf is written again, cleared or destroyed.
 
-**Notes**
-
-Calling it after `finish()`, before anything is written again, writes through a
-null `data` and crashes.
+After `finish()`, before anything is written again, the view is the empty string.
 
 ### `FmtBuf.clear`
 

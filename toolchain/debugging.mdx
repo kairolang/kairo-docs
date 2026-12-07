@@ -1,0 +1,60 @@
+---
+title: Debugging
+description: "Debugging Kairo programs with lldb or gdb: -g debug info with Kairo names and types, and kairo-lldb and kairo-gdb, which load the Kairo value formatters."
+---
+
+# Debugging
+
+Compile with `-g` and debug with `lldb` or `gdb`. Functions, types and locals appear under their Kairo names, lines are Kairo lines, and `kairo-lldb` and `kairo-gdb` show values the way the language writes them.
+
+```sh
+kairo -g -O0 app.k -o app          # DWARF (CodeView on MSVC targets)
+kairo-lldb app                     # lldb with the Kairo formatters loaded
+kairo-gdb app                      # the same for gdb
+```
+
+`-g` alone is enough for a debugger to show Kairo names and source lines; the two launchers add the value display below.
+
+## The launchers
+
+`kairo-lldb` and `kairo-gdb` ship in `bin/`. Each starts the system `lldb` or `gdb` with the formatters from `lib/debugger/` loaded and passes every other argument through unchanged, so `kairo-lldb -b app -o run` is `lldb -b app -o run`. The debugger is `$LLDB` or `$GDB` when set, else the first `lldb` or `gdb` on `PATH` that runs. The release does not ship a debugger; install one from your system or the LLVM project.
+
+## What a debugger shows
+
+Source files, line numbers, function names (`app::stop`, module qualified) and types are Kairo's. Breakpoints take the Kairo name:
+
+```
+(lldb) b app::via
+(lldb) run
+frame #0: app`app::via(m=7) at app.k:29:18
+(lldb) frame variable
+(i32?) m = 7
+```
+
+Values print as written in Kairo:
+
+| Kairo type | Shown as |
+|---|---|
+| `i32?` | `7` or `null` |
+| `[i32]`, `[i32;]` | `size=3 { [0] = 1 ... }` |
+| `{string: i32}` | `size=2 { ["ann"] = 31 ... }` |
+| `{i32}` | `size=2 { [0] = 5 ... }` |
+| `string` | `"kairo"` |
+| `(string, i32)` | `("kairo", 9) { 0 = "kairo"  1 = 9 }` |
+| an enum with payloads | `Shape::Rect { w: 3, h: 4 }` |
+| a class or struct | `(x = 10, y = 20)` |
+| `*T?`, a plain enum `E?` | `null`, or the variant name (`Green`) |
+
+`step` and `next` walk past the standard library into the next function of your program.
+
+## Limits
+
+- Expressions are evaluated by the debugger's own C++ evaluator: `print maybe` and `print s` work, but Kairo syntax such as `v[i]` on a vector or `x as T` does not.
+- A safe pointer and an `unsafe` pointer print with the same type name.
+- A record's members are named `Circle::area` without the module, `usize` prints as `u64`, and tuple fields are `0`, `1`.
+- The formatters are verified on DWARF targets with lldb and gdb; CodeView debuggers are not covered.
+
+## See also
+
+- [kairo](/docs/toolchain/kairo/): `-g`, `--dwarf-version`, `--debug-prefix-map`, `--split-dwarf`
+- [Compilation](/docs/compilence/#debug-info-dwarf-5)
