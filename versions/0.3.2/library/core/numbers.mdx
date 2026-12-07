@@ -544,7 +544,7 @@ fn fmt_put_(const self, b: *FmtBuf, spec: u64)
 
 Appends self to `b` as an f-string hole, honouring the sign bit of -0.0 and NaN: what
 `{x}` on an `f256` lowers to (FStringLowering calls `x.fmt_put_(&buf, spec)`; a put on
-FmtBuf would name the type, P723). Precision, width, fill and alignment come from `spec`;
+FmtBuf would name the type). Precision, width, fill and alignment come from `spec`;
 the `e` base selects exponent form, `E` with the upper flag. The shortest form has at
 most 73 significant digits; a precision gives at most 600.
 
@@ -1274,7 +1274,7 @@ fn fmt_put_(const self, b: *FmtBuf, spec: u64)
 
 Appends self to `b` as an f-string hole, honouring the sign bit of -0.0 and NaN: what
 `{x}` on an `f512` lowers to (FStringLowering calls `x.fmt_put_(&buf, spec)`; a put on
-FmtBuf would name the type, P723). Precision, width, fill and alignment come from `spec`;
+FmtBuf would name the type). Precision, width, fill and alignment come from `spec`;
 the `e` base selects exponent form, `E` with the upper flag. The shortest form has at
 most 149 significant digits; a precision gives at most 600.
 

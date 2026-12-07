@@ -219,7 +219,7 @@ class F256
 The `f256` type: binary256 in a u256 (bit 255 the sign).
 
 Aligned to its size, as Kairo lays out u256 (clang's \_BitInt is only
-8-aligned; without the attribute the two layouts of `f256?` differ, P720).
+8-aligned; without the attribute the two layouts of `f256?` differ).
 
 ### `F256.bits`
 
@@ -565,7 +565,7 @@ fn fmt_put_(const self, b: *FmtBuf, spec: u64)
 
 Appends self to `b` as an f-string hole, honouring the sign bit of -0.0 and NaN: what
 `{x}` on an `f256` lowers to (FStringLowering calls `x.fmt_put_(&buf, spec)`; a put on
-FmtBuf would name the type, P723). Precision, width, fill and alignment come from `spec`;
+FmtBuf would name the type). Precision, width, fill and alignment come from `spec`;
 the `e` base selects exponent form, `E` with the upper flag. The shortest form has at
 most 73 significant digits; a precision gives at most 600.
 
@@ -929,7 +929,7 @@ class F512
 The `f512` type: "binary512" in a u512 (bit 511 the sign).
 
 Aligned to its size, as Kairo lays out u512 (clang's \_BitInt is only
-8-aligned; without the attribute the two layouts of `f512?` differ, P720).
+8-aligned; without the attribute the two layouts of `f512?` differ).
 
 ### `F512.bits`
 
@@ -1291,7 +1291,7 @@ fn fmt_put_(const self, b: *FmtBuf, spec: u64)
 
 Appends self to `b` as an f-string hole, honouring the sign bit of -0.0 and NaN: what
 `{x}` on an `f512` lowers to (FStringLowering calls `x.fmt_put_(&buf, spec)`; a put on
-FmtBuf would name the type, P723). Precision, width, fill and alignment come from `spec`;
+FmtBuf would name the type). Precision, width, fill and alignment come from `spec`;
 the `e` base selects exponent form, `E` with the upper flag. The shortest form has at
 most 149 significant digits; a precision gives at most 600.
 

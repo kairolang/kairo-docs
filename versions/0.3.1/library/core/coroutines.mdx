@@ -86,7 +86,7 @@ records its address and suspends.
 
 **Parameters**
 
-- `v`: Taken `@move` (`T&&`): the temporary lives to the end of the full `co_yield` expression, which spans the suspension, so the reader sees it until the next resume. `@inout` alone cannot bind a temporary (P317, P324).
+- `v`: Taken `@move` (`T&&`): the temporary lives to the end of the full `co_yield` expression, which spans the suspension, so the reader sees it until the next resume. `@inout` alone cannot bind a temporary.
 
 ### `YieldPromise.return_void`
 
