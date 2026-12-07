@@ -17,8 +17,10 @@ Each folder holds:
   - dates.json, each page's last-change date at the copy and the hash of the
     copied text (the website dates an unchanged page by it).
 
-The website serves versions/<X.Y.Z>/language/ownership.mdx at
+The website serves the copy of the latest published release at
+https://www.kairolang.org/docs/language/ownership/ and every other copy, the
+root included while it documents a release in development, at
 https://www.kairolang.org/docs/<X.Y.Z>/language/ownership/, marked noindex,
-with a note linking the same page in the current docs. This file has no .md
+with a note linking the same page in the default docs. This file has no .md
 extension so that a website build of an older revision, which treats every
 .md file as a page, does not publish it.
