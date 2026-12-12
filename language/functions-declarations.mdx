@@ -43,7 +43,7 @@ fn background() async -> Data          { /* ... */ }
 pub inline fn twice(x: i32) -> i32 { return x * 2 }
 ```
 
-Every module that can see the declaration gets the definition and compiles it, so the optimizer can inline the call there. In C++ terms it is an `inline` function: one shared definition that the linker merges across objects. It is not a request to force inlining.
+Every module that can see the declaration gets the definition and compiles it, so the optimizer can inline the call there. In C++ terms it is an `inline` function: one shared definition that the linker merges across objects. It makes inlining possible and leaves the choice to the optimizer. To require it, add [`@always_inline`](/docs/language/attributes-builtin/#always_inline): every call is then inlined, and a call that cannot be is a compile error.
 
 - An `inline` function must have a body, in the same file as its declaration (an in-class declaration may be defined out of line in that file). An `inline` declaration with no body is an error.
 - Every declaration of the function must agree on `inline`.

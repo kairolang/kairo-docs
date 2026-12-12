@@ -144,7 +144,7 @@ var *n? = &x           // (*i32)?: a nullable pointer, wrapped once
 var *m? = find_ptr()   // find_ptr() -> (*i32)?: m is (*i32)?, not ((*i32)?)?
 ```
 
-These are purely syntactic sugar the compiler infers the full type from the right-hand side. The shorthand never converts anything: the stars must match the initializer, and a mismatch is a compile error whose fix-it writes the right spelling:
+The type of the binding comes from the initializer. The stars and the `?` on the name only state its pointer depth and nullability, and the shorthand never converts anything: the stars must match the initializer, and a mismatch is a compile error whose fix-it writes the right spelling:
 
 ```kairo
 var *bad = &p          // error: '*bad' states a pointer of depth 1, but its initializer is '**i32', a pointer of depth 2; write '**bad'
@@ -175,6 +175,8 @@ var r = raw()          // raw() -> unsafe *i32. warning: 'r' is a pointer; write
 var m = find_ptr()     // warning: 'm' is a nullable pointer; write '*m?' so it reads as one
 var q: *i32 = &x       // no warning: the type is written
 ```
+
+The annotated long form (`var p: *i32 = &x`) never warns.
 
 Destructuring and `for` bindings are not checked, and neither is a binding whose type depends on a generic parameter.
 
@@ -322,6 +324,24 @@ fn next_id() -> u64 {
 ```
 
 `thread` combines with `const` the way `static` does. A `thread` binding without an initializer is default-initialized per thread under the rules in [Default Initialization](#default-initialization). Access is `name` at file scope and `Self::name` / `Type::name` at class scope, the same as `static`. A `thread` binding is a `thread_local` global in LLVM IR. `static thread` is accepted as another spelling of `thread`.
+
+---
+
+## Initialization Order
+
+```kairo
+fn load(x: i32) -> i32 { return x }
+
+var first = load(1)
+var second = load(2)     // after first
+
+@init_priority(450)
+var early = load(3)      // before first and second
+```
+
+A global whose initializer runs code initializes before `main`. Within a file, globals initialize in the order written. Across files, the order is a walk from the file the program starts in: a file initializes after the files it imports, and its imports are visited in the order written. When imports form a cycle, the file where the cycle is entered initializes after the others. The libraries (`builtin`, `std`, `os`) initialize before the program on every target.
+
+`@init_priority(N)` moves a global ahead: lower N runs first, and globals without it run after every global that has it, in the order above. A program's N is from 401 to 65534; anything else is [SC395E](/docs/language/diagnostics/#sc395e-init-priority-out-of-range). See [`@init_priority`](/docs/language/attributes-builtin/#init_priority).
 
 ---
 
