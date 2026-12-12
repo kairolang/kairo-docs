@@ -80,7 +80,7 @@ Open this in a plain text editor and you can still follow it. You can see which 
 
 Large codebases take decades to build, whole ecosystems are written in C and C++, and most teams can't afford to rewrite everything.
 
-Kairo fits into an existing system one module at a time. You import C headers directly with `ffi "c"` and C++ headers with `ffi "c++"`. Kairo emits ABI-compatible object code (Itanium on Unix and MinGW, MSVC on `*-windows-msvc`), so its `.o` files link against GCC, Clang, or MSVC output without shims. Object layout, vtable structure, name mangling, and calling conventions all follow the platform standards.
+Kairo fits into an existing system one module at a time. You import C headers directly with `ffi "c"` and C++ headers with `ffi "c++"`. Kairo emits ABI-compatible object code (Itanium on Unix and MinGW, MSVC on `*-windows-msvc`), so its `.o` files link against GCC, Clang, or MSVC output without shims. Object layout, vtable structure, name mangling, and calling conventions all follow the platform standards. A C++ library whose API passes `std::` types must be built with `kcc`'s libc++ or used through a C API: a library built against GCC's libstdc++ does not link where `std::` types cross (L002E).
 
 ```kairo
 ffi "c++" import "engine.hh" as engine
