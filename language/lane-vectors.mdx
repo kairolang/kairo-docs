@@ -375,7 +375,7 @@ A vector type that a C or C++ header declares as a GNU `vector_size` or `ext_vec
 A typedef that lowers the alignment (`__m128i_u`, `__m256_u`) is not the lane type: it stays an opaque type under its own name, and a value moves between it and the lane type with `__builtin_bitcast`. A pointer to a lane vector promises the lane type's alignment, so it does not convert to a pointer to the under-aligned type. Passing one to an unaligned-load intrinsic takes an explicit cast to the under-aligned type:
 
 ```kairo
-var chunk: __m128i = _mm_loadu_si128(unsafe (p as *const __m128i_u))
+var chunk: __m128i = _mm_loadu_si128(unsafe (p as unsafe *const __m128i_u))
 ```
 
 Every other imported vector stays opaque: plain `char` or `bool` lanes, 128-bit and pointer elements, counts outside the table (`__m64`, three lanes) and the sizeless SVE types. An opaque vector is passed to and returned from the functions of its header by value and has no operators or element access; `__builtin_bitcast` converts between it and a lane vector of the same size. Two vector types never convert implicitly at an imported call: an `__builtin_u8x16` passed to an `__m128i` parameter is written `__builtin_bitcast<__builtin_i64x2, __builtin_u8x16>(a)`. An imported intrinsic keeps its instruction's behaviour, so a NEON float intrinsic on 32-bit ARM flushes subnormals as the instruction does.
