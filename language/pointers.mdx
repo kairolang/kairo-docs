@@ -147,6 +147,8 @@ See [Variables](/docs/language/variables/#the-const-binding-rule) for the full `
 
 `const &x` is the address of `x` as a `*const T`, whatever `x`'s own mutability. `unsafe const &x` is an `unsafe *const T`: the words come in the order of the type, and `const unsafe &x` is an error with a fix-it (S096E). It works wherever `&x` does.
 
+`offsetof p->f` is `unsafe &p->f`: the same address, as a raw pointer. See [Type inspection](/docs/language/operators/#type-inspection).
+
 ```kairo
 var x = 5
 var *p = const &x     // *const i32

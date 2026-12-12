@@ -264,6 +264,8 @@ The non-null equivalents follow the same pattern without the safety check:
 |---|---|---|
 | `sizeof T` | `usize` | Size of type `T` in bytes |
 | `alignof T` | `usize` | Alignment requirement of type `T` in bytes |
+| `offsetof S.f` | `usize` | Byte offset of field `f` in struct `S`; a constant, usable in `eval` |
+| `offsetof e.f`, `offsetof p->f` | `unsafe *F` | Pointer to field `f` of that object; nothing is read |
 | `typeof expr` | Context-dependent | Type identity see below |
 
 `typeof` has dual behavior depending on context:
@@ -360,7 +362,7 @@ Operators are listed from highest precedence (tightest binding) to lowest. Opera
 | 2 | `::` | Left | Scope resolution |
 | 3 | `()` `[]` `.` `->` `?.` `?->` `?` (null test) | Left | Postfix / member access |
 | 4 | `++` `--` (postfix) | Left | Postfix increment/decrement |
-| 5 | `++` `--` (prefix) `!` `~` `+` `-` (unary) `*` `&` `sizeof` `alignof` `typeof` | Right | Prefix / unary |
+| 5 | `++` `--` (prefix) `!` `~` `+` `-` (unary) `*` `&` `sizeof` `alignof` `offsetof` `typeof` | Right | Prefix / unary |
 | 6 | `as` | Left | Type cast |
 | 7 | `^^` | Right | Exponentiation |
 | 8 | `*` `/` `%` | Left | Multiplicative |

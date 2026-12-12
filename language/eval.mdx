@@ -126,7 +126,8 @@ Eval bodies must be deterministic and free of side effects. The following are no
 | Local variables | `var`, `const` within the eval body |
 | Calling other `eval` functions | `eval fn` calls; a C++ `constexpr` or `consteval` function from an `ffi` header |
 | C++ `constexpr` variables | `eval MASK: u32 = K_EPOLLIN \| K_EPOLLRDHUP` with `constexpr unsigned K_EPOLLIN = EPOLLIN;` in the header, static members included ([C/C++ interop](/docs/language/c-cpp/)) |
-| `sizeof`, `alignof` | Type size queries |
+| `sizeof`, `alignof`, `offsetof S.f` | Type size and field offset queries |
+| Bit casts | `__builtin_bitcast<u32, f32>(F)`, between any two types of one size, scalars and lane vectors |
 | `typeof` (type position) | Compile-time type resolution |
 | Struct/enum construction (trivial) | Literal aggregate initialization |
 | String literals | `eval NAME = "Kairo"`, a `string` parameter or result of an `eval fn` (not f-strings, which format into a heap buffer) |
@@ -276,6 +277,22 @@ eval for i in 0..3 {
 Inside an `eval fn` the whole function already runs at compile time, so an `eval for` there is an ordinary loop, and its bounds may be the function's parameters (see `sum_range` in the [Summary](#summary)).
 
 ---
+
+## Eval Assert
+
+`eval assert cond, "message"` checks a condition at compile time. A false condition is a compile error that shows the message, which is optional. `assert static` is the same statement.
+
+```kairo
+eval assert sizeof usize >= 4, "usize holds a pointer"
+
+struct Header {
+    var tag: u16
+    var len: u16
+    eval assert sizeof Header == 4, "Header is four bytes"
+}
+```
+
+It stands in a function body, at the top level of a file (beside `fn main` in the root file), at module scope and in a struct, class or union body. In a type body it is checked once the type is complete, so it can state the type's own size; in a generic record it is checked for each instance. It is an error in an interface or extension body (S048E).
 
 ## Eval and Types
 
