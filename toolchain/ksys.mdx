@@ -18,11 +18,13 @@ On the first use of a target the driver prints `building sysroot for <name>, fir
 
 ## When the driver builds one
 
-For `--target T` with no `--sysroot`, `--freestanding` or `--macos-sdk`, the driver looks for a sysroot in this order:
+For `--target T` with no `--sysroot` or `--macos-sdk`, the driver looks for a sysroot in this order:
 
 1. `<install>/sysroot/<name>`, a root shipped in the archive (the host's own);
 2. the cache (below);
 3. a build with `ksys`, when the install has its input tree (`share/kairo/sysroot`).
+
+Under `--freestanding` the root supplies only what the build asks for, such as a library named with `-l`; no system headers or start code are added.
 
 `--no-sysroot-build` turns step 3 into a refusal. A build that has no input tree to work from is not attempted, and the compiler warns with `P008W` and names `--sysroot`, as before. `--help`, `--version`, `--explain` and the info queries never build; `--version` reports a cached sysroot but does not create one.
 
@@ -30,7 +32,7 @@ The lookup for `--target T`:
 
 ```mermaid
 flowchart TD
-    S["--target T, with no --sysroot, --freestanding or --macos-sdk"] --> A{"#lt;install#gt;/sysroot/#lt;name#gt; exists?"}
+    S["--target T, with no --sysroot or --macos-sdk"] --> A{"#lt;install#gt;/sysroot/#lt;name#gt; exists?"}
     A -- "yes" --> USE["use it"]
     A -- "no" --> B{"in the cache?"}
     B -- "yes" --> USE

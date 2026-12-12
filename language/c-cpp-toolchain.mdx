@@ -236,7 +236,7 @@ The final link needs Kairo's builtin library and runtime, which `kcc` supplies. 
 
 ## Compiler Flags Across the Boundary
 
-Kairo's flags and Clang's flags are not the same set. `kcc` translates a Clang option into the Kairo flag when Kairo has one (`-O2`, `-g`, `-fno-exceptions`, `-fstack-protector-strong`, `--target`), and any other option reaches the C and C++ compiles as given, never the link. `-Xkairo <word>` and `--cxx-flags=<flag>` say which side a word is for.
+Kairo's flags and Clang's flags are not the same set. `kcc` translates a Clang option into the Kairo flag when Kairo has one (`-O2`, `-g`, `-fno-exceptions`, `-fstack-protector-strong`, `--target`), and any other option reaches the C and C++ compiles as given, never the link. A few options are the exception and also reach Kairo's own code; they are listed below. `-Xkairo <word>` and `--cxx-flags=<flag>` say which side a word is for.
 
 ```sh
 kcc main.cpp -fstack-protector-strong     # -> --stack-protector=strong, for both sides
@@ -276,9 +276,11 @@ Without `--tls-model`, each `thread` global gets a TLS model of its own. Builtin
 
 ### No passthrough with `--`
 
+Some Clang options change the code Kairo generates as well, and these reach Kairo's own code too: the relocation model (`-fPIC`, `-fpic`, `-fPIE`, `-fpie` and their `-fno-` forms), `-fsanitize=...` and `-fno-sanitize...`, `-fopenmp...` and `-fno-openmp`, `-fno-builtin...`, and `-mmcu`. `-ffreestanding` gives Kairo code `-fno-builtin`. A build that links no C library, on a target with no os layer standing in for one, compiles Kairo code with `-fno-builtin` as well, so a byte loop never becomes a call to `strlen` or `memcpy`.
+
 `kairo` has no raw Clang passthrough. After a bare `--`, every word is an input file, so `kairo main.k -- -ftls-model=initial-exec` is an error that names the Kairo spelling. To pass a Clang flag to the C and C++ inputs alone, use `--cxx-flags=<flag>` (repeatable). Kairo's own code never sees those flags.
 
-A `kcc` link with no Kairo code (no `.k` input, no `#include` of a `.k`, no Kairo object) is linked exactly as clang links it, without the Kairo runtime.
+A `kcc` link with no Kairo code (no `.k` input, no `#include` of a `.k`, no Kairo object) is linked exactly as clang links it, without the Kairo runtime, except that an ELF executable linked with no start code, no C library and no shared library (`-nostdlib`) links static and names no dynamic linker; `--dynamic-linker=<path>` or a library to link (`-l...`) keeps a dynamic link.
 
 ## See also
 
