@@ -19,6 +19,8 @@ Core declarations not placed in another area.
 | [`Default`](#default) | Static, not a constructor requirement: builtins can't satisfy those, but an `extend` can give them a static. |
 | [`Copyable`](#copyable) | The duplication bound. |
 | [`Copy`](#copy) | Implicit copies only: `var b = a` leaves both live. |
+| [`copy`](#copy-1) | Returns a copy of `x`; `x` stays usable. |
+| [`move`](#move) | Moves `x` out; the argument is moved-from until it is assigned again. |
 | [`Iterator`](#iterator) |  |
 | [`DoubleEnded`](#doubleended) |  |
 | [`ExactSize`](#exactsize) | An iterator that knows how many items are left. |
@@ -142,7 +144,22 @@ interface Copy
 Implicit copies only: `var b = a` leaves both live. The owning builtins
 do not meet it.
 
-### `Copy.move`
+### `Copy.Copy`
+
+```kairo
+@copy
+fn Copy(self, const other: Self)
+```
+
+## `copy`
+
+```kairo
+inline fn <T impl Copyable> copy(const x: T) -> T
+```
+
+Returns a copy of `x`; `x` stays usable.
+
+## `move`
 
 ```kairo
 inline fn <T> move(@move x: T) -> T
@@ -304,7 +321,8 @@ at once, so the space is reused. `alloc`, `free` and `resize` take a
 bounded number of steps whatever the heap holds.
 
 The static buffer is `-DKAIRO_STATIC_HEAP=<bytes>` large, 64 KiB by
-default (none in 16-bit code, which reaches the first 64 KiB only).
+default (none in 16-bit code, whose statics share the first 64 KiB with
+its stack).
 `add_region` adds memory the program owns (pages from the firmware, a
 range of the memory map), and `set_grow` installs a function the heap
 calls for more memory when a request does not fit. Memory that was added
@@ -895,6 +913,13 @@ fn op as (const self) -> cxx::std::unordered_set<T>
 
 ```kairo
 extend string requires __builtin_is_declared<cxx::std::string_view>()
+```
+
+### `string requires __builtin_is_declared<cxx::std::string_view>().op as`
+
+```kairo
+@implicit
+fn op as (const self) -> cxx::std::string_view
 ```
 
 ## `extend string requires __builtin_is_declared<cxx::std::string>()`

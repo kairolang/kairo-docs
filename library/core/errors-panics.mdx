@@ -105,7 +105,7 @@ User code does not name it (SC116E).
 ### `Panic.Ok`
 
 ```kairo
-Ok
+Ok { value: T }
 ```
 
 The function returned normally; `value` is its declared return value.
@@ -113,7 +113,7 @@ The function returned normally; `value` is its declared return value.
 ### `Panic.Err`
 
 ```kairo
-Err
+Err { error: E }
 ```
 
 The function panicked with an error of one of the types in its panic set;

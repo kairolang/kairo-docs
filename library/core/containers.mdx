@@ -14,15 +14,18 @@ Vector, HashMap, HashSet, slices and the Hash interface.
 | Name | Summary |
 | --- | --- |
 | [`Hasher`](#hasher) | Seeded by the container; types only feed bytes into it. |
+| [`Hash`](#hash) |  |
 | [`KeyExists`](#keyexists) | What `HashMap::try_insert` raises: the key is already present. |
 | [`extend KeyExists`](#extend-keyexists) |  |
 | [`MapEntry`](#mapentry) |  |
+| [`HashMap`](#hashmap) | Insertion-ordered. Two words. MOVE-ONLY: `copy()` duplicates. m[k]         reads; traps on a miss m[k] = v     sets: replaces the value, or inserts (the setter form) m[k] += 1    goes through the place form and inserts V::make\_default() on a miss Both write forms copy `k` only on a miss; `insert(k, v)` moves a key in. |
 | [`extend HashMap<K, V>`](#extend-hashmapk-v) |  |
 | [`extend HashMap<K, V>`](#extend-hashmapk-v-1) |  |
 | [`extend HashMap<K, V>`](#extend-hashmapk-v-2) |  |
 | [`extend HashMap<K, V> requires K impl Copyable`](#extend-hashmapk-v-requires-k-impl-copyable) | Deep. The index is copied as bytes: entry order and positions are the same, so nothing is hashed. |
 | [`extend HashMap<K, V> impl FromIterator<(K, V)>`](#extend-hashmapk-v-impl-fromiteratork-v) | A later key replaces an earlier one. |
 | [`extend HashMap<K, V> impl Default`](#extend-hashmapk-v-impl-default) |  |
+| [`HashSet`](#hashset) | Insertion-ordered. Two words. MOVE-ONLY: `copy()` duplicates. |
 | [`extend HashSet<T>`](#extend-hashsett) |  |
 | [`extend HashSet<T> requires T impl Copyable`](#extend-hashsett-requires-t-impl-copyable) | Deep. The index is copied as bytes: element order and positions are the same, so nothing is hashed. |
 | [`extend HashSet<T> impl FromIterator<T>`](#extend-hashsett-impl-fromiteratort) |  |
@@ -39,7 +42,16 @@ Vector, HashMap, HashSet, slices and the Hash interface.
 | [`extend Slice<T>`](#extend-slicet) |  |
 | [`extend Slice<T>`](#extend-slicet-1) |  |
 | [`extend Slice<T>`](#extend-slicet-2) |  |
+| [`Vector`](#vector) | Two words, the same two as a `Slice<T>`: the conversion to a slice is a reinterpretation. |
 | [`extend Vector<T>`](#extend-vectort) |  |
+| [`extend Vector<T>`](#extend-vectort-1) |  |
+| [`extend Vector<T>`](#extend-vectort-2) |  |
+| [`extend Vector<T>`](#extend-vectort-3) |  |
+| [`extend Vector<T> impl FromIterator<T>`](#extend-vectort-impl-fromiteratort) |  |
+| [`Drain`](#drain) | Move-only: it points into the vector and closes the gap when it ends, so a copy would close it twice. |
+| [`extend Drain<T> impl DoubleEnded`](#extend-draint-impl-doubleended) |  |
+| [`extend Drain<T> impl ExactSize`](#extend-draint-impl-exactsize) |  |
+| [`extend Vector<T> impl Default`](#extend-vectort-impl-default) |  |
 
 ## `Hasher`
 
@@ -56,6 +68,47 @@ out-of-line call at -O2, and an integer key must hash with no call.
 
 ```kairo
 inline fn Hasher(self, seed: u64)
+```
+
+### `Hasher.write`
+
+```kairo
+@hot_path
+inline fn write(self, const b: [const u8;])
+```
+
+### `Hasher.write_u64`
+
+```kairo
+@hot_path
+inline fn write_u64(self, v: u64)
+```
+
+One fold: no loop, no call, no branch.
+
+### `Hasher.write_usize`
+
+```kairo
+@hot_path
+inline fn write_usize(self, v: usize)
+```
+
+### `Hasher.finish`
+
+```kairo
+inline fn finish(const self) -> u64
+```
+
+## `Hash`
+
+```kairo
+interface Hash derives Eq
+```
+
+### `Hash.hash`
+
+```kairo
+fn hash(const self, @inout h: Hasher)
 ```
 
 ## `KeyExists`
@@ -94,6 +147,77 @@ var key: K
 
 ```kairo
 var value: V
+```
+
+## `HashMap`
+
+```kairo
+@relocatable
+class <K impl Hash, V> HashMap
+```
+
+Insertion-ordered. Two words. MOVE-ONLY: `copy()` duplicates.
+  m[k]         reads; traps on a miss
+  m[k] = v     sets: replaces the value, or inserts (the setter form)
+  m[k] += 1    goes through the place form and inserts V::make\_default() on a miss
+Both write forms copy `k` only on a miss; `insert(k, v)` moves a key in.
+
+A map literal is built as `HashMap()`, `reserve(n)`, then `insert(k, v)`
+per entry in written order, so a repeated key keeps its first place and
+takes its last value.
+
+Any insert may move every entry (growth), and any removal moves at least
+one: a pointer from a lookup, a place form or an iteration is good until
+the next insert or removal.
+
+### `HashMap.HashMap`
+
+```kairo
+fn HashMap(self)
+```
+
+### `HashMap.HashMap`
+
+```kairo
+@move
+fn HashMap(self, other: Self)
+```
+
+### `HashMap.op finally`
+
+```kairo
+fn op finally(self)
+```
+
+### `HashMap.op []`
+
+```kairo
+@hot_path
+inline fn op [] (const self, const k: K) -> *const V
+```
+
+### `HashMap.op []`
+
+```kairo
+inline fn op []
+```
+
+### `HashMap.op []`
+
+```kairo
+inline fn op []
+```
+
+### `HashMap.op in`
+
+```kairo
+fn op in (self) -> yield (*const K, *V)
+```
+
+### `HashMap.op in`
+
+```kairo
+fn op in (const self) -> yield (*const K, *const V)
 ```
 
 ## `extend HashMap<K, V>`
@@ -159,6 +283,20 @@ block.
 
 ```kairo
 inline fn op in (const self, const k: K) -> bool
+```
+
+### `HashMap<K, V>.contains`
+
+```kairo
+@hot_path
+inline fn contains(const self, const k: K) -> bool
+```
+
+### `HashMap<K, V>.get`
+
+```kairo
+@hot_path
+inline fn get(const self, const k: K) -> *const V?
 ```
 
 ### `HashMap<K, V>.get_mut`
@@ -372,6 +510,50 @@ A later key replaces an earlier one.
 extend <K impl Hash, V> HashMap<K, V> impl Default
 ```
 
+## `HashSet`
+
+```kairo
+@relocatable
+class <T impl Hash> HashSet
+```
+
+Insertion-ordered. Two words. MOVE-ONLY: `copy()` duplicates.
+
+A set literal is built as `HashSet()`, `reserve(n)`, then `insert(x)` per
+element in written order; a repeated element keeps its first place.
+
+Any insert may move every element (growth), and any removal moves at
+least one: a pointer from `get`, `first`, `last` or an iteration is good
+until the next insert or removal.
+
+The set operations walk `self` in its order unless they say otherwise;
+none of them allocates except `|=` and `^=`, which reserve once.
+
+### `HashSet.HashSet`
+
+```kairo
+fn HashSet(self)
+```
+
+### `HashSet.HashSet`
+
+```kairo
+@move
+fn HashSet(self, other: Self)
+```
+
+### `HashSet.op finally`
+
+```kairo
+fn op finally(self)
+```
+
+### `HashSet.op in`
+
+```kairo
+fn op in (const self) -> yield *const T
+```
+
 ## `extend HashSet<T>`
 
 ```kairo
@@ -433,6 +615,13 @@ block.
 
 ```kairo
 inline fn op in (const self, const x: T) -> bool
+```
+
+### `HashSet<T>.contains`
+
+```kairo
+@hot_path
+inline fn contains(const self, const x: T) -> bool
 ```
 
 ### `HashSet<T>.get`
@@ -688,6 +877,13 @@ The `n` elements from `first`.
 
 Unchecked: the caller vouches for `n`.
 
+### `SliceIter.SliceIter`
+
+```kairo
+@copy
+fn SliceIter(self, const other: Self)
+```
+
 ### `SliceIter.as_slice`
 
 ```kairo
@@ -781,6 +977,13 @@ The `n` elements from `first`.
 
 Unchecked: the caller vouches for `n`.
 
+### `SliceIterMut.SliceIterMut`
+
+```kairo
+@copy
+fn SliceIterMut(self, const other: Self)
+```
+
 ### `SliceIterMut.keep_first`
 
 ```kairo
@@ -844,6 +1047,13 @@ fn Slice(self)
 fn Slice(self, data: unsafe *T, len: usize)
 ```
 
+### `Slice.Slice`
+
+```kairo
+@copy
+fn Slice(self, const other: Self)
+```
+
 ### `Slice.size`
 
 ```kairo
@@ -857,6 +1067,20 @@ calls them as `s.size()` and `s.data()`.
 
 ```kairo
 fn data(const self) -> *const T?
+```
+
+### `Slice.op []`
+
+```kairo
+@hot_path
+fn op [] (const self, i: usize) -> *const T
+```
+
+### `Slice.op []`
+
+```kairo
+@hot_path
+fn op []
 ```
 
 ### `Slice.op []`
@@ -1014,6 +1238,13 @@ fn Slice(self)
 fn Slice(self, data: unsafe *const T, len: usize)
 ```
 
+### `Slice.Slice`
+
+```kairo
+@copy
+fn Slice(self, const other: Self)
+```
+
 ### `Slice.size`
 
 ```kairo
@@ -1036,6 +1267,13 @@ inline fn iter(const self) -> SliceIter<T>
 ```
 
 The elements by pointer, from either end, with their count.
+
+### `Slice.op []`
+
+```kairo
+@hot_path
+fn op [] (const self, i: usize) -> *const T
+```
 
 ### `Slice.op []`
 
@@ -1207,6 +1445,121 @@ fn is_sorted(const self) -> bool
 fn binary_search(const self, const v: T) -> (bool, usize)
 ```
 
+## `Vector`
+
+```kairo
+@relocatable
+class <T> Vector
+```
+
+Two words, the same two as a `Slice<T>`: the conversion to a slice is a
+reinterpretation. `[cap: usize]` sits just before element 0, padded to
+`T`'s alignment. An empty vector points at a shared header with cap 0,
+so push needs no null check (an over-aligned `T` uses null instead).
+Slice members are reached through the one-hop lookup rule: `v.sort()`.
+MOVE-ONLY: `copy()` duplicates. A literal `[a, b]` moves its temporaries in.
+
+### `Vector.Vector`
+
+```kairo
+fn Vector(self)
+```
+
+### `Vector.Vector`
+
+```kairo
+fn <R impl ElemRange<T>> Vector(self, const r: R) requires T impl Copyable
+```
+
+### `Vector.Vector`
+
+```kairo
+@move
+fn Vector(self, other: Self)
+```
+
+### `Vector.op finally`
+
+```kairo
+fn op finally(self)
+```
+
+### `Vector.op as`
+
+```kairo
+@implicit
+fn op as (const self) -> [const T;]
+```
+
+### `Vector.op as`
+
+```kairo
+@implicit
+fn op as (self) -> [T;]
+```
+
+### `Vector.op []`
+
+```kairo
+@hot_path
+fn op [] (const self, i: usize) -> *const T
+```
+
+### `Vector.op []`
+
+```kairo
+@hot_path
+fn op []
+```
+
+### `Vector.op []`
+
+```kairo
+fn op [] (const self, r: Range<usize>) -> [const T;]
+```
+
+### `Vector.op []`
+
+```kairo
+fn op []
+```
+
+### `Vector.op []`
+
+```kairo
+fn op [] (const self, r: RangeFrom<usize>) -> [const T;]
+```
+
+### `Vector.op []`
+
+```kairo
+fn op []
+```
+
+### `Vector.op []`
+
+```kairo
+fn op [] (const self, r: RangeTo<usize>) -> [const T;]
+```
+
+### `Vector.op []`
+
+```kairo
+fn op []
+```
+
+### `Vector.op in`
+
+```kairo
+fn op in (self) -> yield *T
+```
+
+### `Vector.op in`
+
+```kairo
+fn op in (const self) -> yield *const T
+```
+
 ## `extend Vector<T>`
 
 ```kairo
@@ -1247,4 +1600,201 @@ fn reserve(self, n: usize)
 
 ```kairo
 fn shrink_to_fit(self)
+```
+
+### `Vector<T>.push`
+
+```kairo
+@hot_path
+fn push(self, v: T)
+```
+
+### `Vector<T>.emplace`
+
+```kairo
+fn <...A> emplace(self, ...args: A)
+```
+
+Builds the new last element in place from `args`, which go to a
+constructor of `T`: no value of `T` exists before it is in the
+vector, so nothing is copied or moved into it and nothing is dropped.
+
+### `Vector<T>.pop`
+
+```kairo
+fn pop(self) -> T?
+```
+
+### `Vector<T>.insert`
+
+```kairo
+fn insert(self, i: usize, v: T)
+```
+
+### `Vector<T>.remove`
+
+```kairo
+fn remove(self, i: usize) -> T
+```
+
+### `Vector<T>.swap_remove`
+
+```kairo
+fn swap_remove(self, i: usize) -> T
+```
+
+### `Vector<T>.drain`
+
+```kairo
+fn drain(self, r: Range<usize>) -> Drain<T>
+```
+
+### `Vector<T>.append`
+
+```kairo
+fn append(self, other: [T])
+```
+
+### `Vector<T>.retain`
+
+```kairo
+fn retain(self, keep: fn(*const T) -> bool)
+```
+
+### `Vector<T>.truncate`
+
+```kairo
+fn truncate(self, n: usize)
+```
+
+### `Vector<T>.clear`
+
+```kairo
+fn clear(self)
+```
+
+## `extend Vector<T>`
+
+```kairo
+extend <T impl Default> Vector<T>
+```
+
+### `Vector<T>.with_len`
+
+```kairo
+static fn with_len(n: usize) -> [T]
+```
+
+### `Vector<T>.resize`
+
+```kairo
+fn resize(self, n: usize)
+```
+
+## `extend Vector<T>`
+
+```kairo
+extend <T impl Copyable> Vector<T>
+```
+
+### `Vector<T>.copy`
+
+```kairo
+fn copy(const self) -> Self
+```
+
+### `Vector<T>.filled`
+
+```kairo
+static fn filled(n: usize, const v: T) -> [T]
+```
+
+### `Vector<T>.from_slice`
+
+```kairo
+static fn from_slice(const items: [const T;]) -> [T]
+```
+
+### `Vector<T>.resize`
+
+```kairo
+fn resize(self, n: usize, const v: T)
+```
+
+### `Vector<T>.extend_from`
+
+```kairo
+fn extend_from(self, const items: [const T;])
+```
+
+## `extend Vector<T>`
+
+```kairo
+extend <T impl Eq> Vector<T>
+```
+
+### `Vector<T>.op in`
+
+```kairo
+fn op in (const self, const x: T) -> bool
+```
+
+`x in v`: the iteration `op in` above does not take an operand, so
+the containment test is spelled here and searches as `contains` does.
+
+### `Vector<T>.dedup`
+
+```kairo
+fn dedup(self)
+```
+
+## `extend Vector<T> impl FromIterator<T>`
+
+```kairo
+extend <T> Vector<T> impl FromIterator<T>
+```
+
+## `Drain`
+
+```kairo
+class <T> Drain
+```
+
+Move-only: it points into the vector and closes the gap when it ends,
+so a copy would close it twice.
+
+While it lives the vector's length is the start of the drained range;
+the vector must not be used until the drain ends. Elements [head, tail)
+are still to be yielded; the kept tail is [tail, end) and moves down to
+the start of the range at the end.
+
+### `Drain.Drain`
+
+```kairo
+@move
+fn Drain(self, other: Self)
+```
+
+### `Drain.op finally`
+
+```kairo
+fn op finally(self)
+```
+
+## `extend Drain<T> impl DoubleEnded`
+
+```kairo
+extend <T> Drain<T> impl DoubleEnded
+```
+
+## `extend Drain<T> impl ExactSize`
+
+```kairo
+extend <T> Drain<T> impl ExactSize
+```
+
+## `extend Vector<T> impl Default`
+
+```kairo
+extend <T> Vector<T> impl Default
 ```

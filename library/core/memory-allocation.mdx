@@ -29,15 +29,55 @@ Allocator interfaces, scopes and raw allocation.
 | [`ScopeFrame`](#scopeframe) | One active scope: the allocator's static functions as pointers, the range snapshot taken when it opened, and the bounding box of it and every scope below it. |
 | [`ScopeChunk`](#scopechunk) | SCOPE\_CHUNK frames, plus their ranges packed for the scan: lo[i + 1] and span[i + 1] = hi - lo for frames[i], so a hit is one subtract and one unsigned compare. |
 | [`__builtin_set_scoped_allocator`](#__builtin_set_scoped_allocator) | Opens a scoped allocator for the rest of the enclosing block: every allocation through the non-`_in` family (`create`, `alloc_raw`, containers), in this function and everything it calls on this thread, comes from `A` until the guard is destroyed. |
+| [`alloc_raw`](#alloc_raw) | Allocates `size` bytes from the allocator in effect: the innermost open allocator scope, else `Global`. |
+| [`alloc_raw_after_oom`](#alloc_raw_after_oom) | What an allocation that does not report failure does after `alloc_raw` returned `&null`: runs the out-of-memory path (`oom_retry`) and allocates again, for as long as the program's `@oom_handler` asks. |
+| [`alloc_raw_retry`](#alloc_raw_retry) | `alloc_raw_after_oom`'s loop, after the first `oom_retry`. |
+| [`resize_raw_after_oom`](#resize_raw_after_oom) | What a block that must grow does after `resize_raw` returned `&null`: runs the out-of-memory path (`oom_retry`) and resizes again, for as long as the program's `@oom_handler` asks. |
+| [`resize_raw_retry`](#resize_raw_retry) | `resize_raw_after_oom`'s loop, after the first `oom_retry`. |
+| [`free_raw`](#free_raw) | Gives a block back to whichever allocator it came from: the open scope whose range holds it, else `Global`. |
+| [`resize_raw`](#resize_raw) | Resizes a block with the allocator it came from: in place if that allocator can, else moved. |
 | [`Uninitialized`](#uninitialized) | Storage for one `T` that holds no `T`. |
 | [`uninitialized_from`](#uninitialized_from) | Runs `*p`'s destructor and returns its storage as an `Uninitialized<T>`. |
 | [`UninitializedSlice`](#uninitializedslice) | Storage for `cap` Ts, of which `[0, len)` are live. |
-| [`size`](#size) | Returns the number of live elements. |
-| [`capacity`](#capacity) | Returns the number of elements the storage has room for. |
-| [`as_bytes`](#as_bytes) | Returns the storage as raw bytes. |
-| [`push`](#push) | Constructs a `T` from `args` in the next free slot. |
-| [`finish`](#finish) | Every slot is live: ownership of the cap Ts moves to the caller, who destroys them and frees capacity() \* sizeof T bytes. |
-| [`clear`](#clear) | Destroys the live prefix, last first. |
+| [`alloc_bytes`](#alloc_bytes) | Allocates `size` bytes from allocator `A`. |
+| [`alloc_bytes_after_oom`](#alloc_bytes_after_oom) | What an allocation from `A` that does not report failure does after `alloc_bytes` returned `&null`: runs the out-of-memory path (`oom_retry`) and allocates again, for as long as the program's `@oom_handler` asks. |
+| [`alloc_bytes_retry`](#alloc_bytes_retry) | `alloc_bytes_after_oom`'s loop, after the first `oom_retry`. |
+| [`free_bytes`](#free_bytes) | Frees a block to allocator `A`; a zero `size` is a no-op. |
+| [`alloc_zeroed`](#alloc_zeroed) | Allocates `size` zeroed bytes from allocator `A`. |
+| [`resize_bytes`](#resize_bytes) | In place if the allocator can, else move. |
+| [`resize_in_place`](#resize_in_place) | Grows or shrinks a block of `A` only without moving it; false, with the block untouched, when `A` cannot or either size is zero. |
+| [`try_resize_in_place`](#try_resize_in_place) | `resize_in_place<A>`, raising an `AllocError` (`new_size`, `align`) where that returns false; the block is untouched then. |
+| [`alloc_in`](#alloc_in) | Storage for one T, or null. |
+| [`create_slice_in`](#create_slice_in) | Storage for n Ts from A, or null (including when n \* sizeof T overflows): `@alloc(count: n, in: A) T`. |
+| [`release_in`](#release_in) | Gives the storage of an `Uninitialized<T>` back to allocator `A`. |
+| [`destroy_slice_in`](#destroy_slice_in) | Destroys what is live, then frees the storage. |
+| [`__builtin_create_storage`](#__builtin_create_storage) | The block for one T, from the allocator in effect: `@create T(args)`. |
+| [`__builtin_create_storage_in`](#__builtin_create_storage_in) | The block for one T, from A: `@create(in: A) T(args)`. |
+| [`__builtin_try_create_storage`](#__builtin_try_create_storage) | The block for one T, from the allocator in effect: `@try_create T(args)`. |
+| [`__builtin_try_create_storage_in`](#__builtin_try_create_storage_in) | The block for one T, from A: `@try_create(in: A) T(args)`. |
+| [`create_in`](#create_in) | What the 0.3.0 compiler, which builds every 0.3 compiler, lowers `@create(in: A) T(args)` to. |
+| [`try_create_in`](#try_create_in) | What the 0.3.0 compiler lowers `@try_create(in: A) T(args)` to. |
+| [`destroy_in`](#destroy_in) | Destruct, then free to A, as one step. |
+| [`create`](#create) | What the 0.3.0 compiler, which builds every 0.3 compiler, lowers `@create T(args)` to. |
+| [`try_create`](#try_create) | What the 0.3.0 compiler lowers `@try_create T(args)` to. |
+| [`destroy`](#destroy) | Destroys \*p and gives its storage back to the allocator it came from. |
+| [`create_slice`](#create_slice) | Storage for n Ts from the allocator in effect, or null: `@alloc(count: n) T`. |
+| [`destroy_slice`](#destroy_slice) | Destroys what is live and gives the storage back to its allocator. |
+| [`alloc_storage`](#alloc_storage) | Storage for one T from the allocator in effect, or null. |
+| [`free_storage`](#free_storage) | Gives the block `p` points at back to the allocator it came from without running a destructor. |
+| [`free_storage`](#free_storage-1) | Gives the storage of an `Uninitialized<T>` back to the allocator it came from. |
+| [`free_storage`](#free_storage-2) | Destroys what is live in the slice and gives its storage back to the allocator it came from. |
+| [`free_storage_with`](#free_storage_with) | `free_storage(p)` to allocator `A`. |
+| [`free_storage_with`](#free_storage_with-1) | `free_storage(u)` to allocator `A`. |
+| [`free_storage_with`](#free_storage_with-2) | `free_storage(s)` to allocator `A`. |
+| [`destroy_with`](#destroy_with) | `destroy_in<T, A>(p)` with T taken from the pointer. |
+| [`alloc_raw_zeroed`](#alloc_raw_zeroed) | `size` zeroed bytes from the allocator in effect. |
+| [`resize_raw_in_place`](#resize_raw_in_place) | Resizes a block in place with the allocator it came from; false, with the block untouched, when that allocator cannot, or when either size is zero. |
+| [`try_resize_raw_in_place`](#try_resize_raw_in_place) | `resize_raw_in_place`, raising an `AllocError` (`new_size`, `align`) where that returns false; the block is untouched then. |
+| [`ArenaAllocator`](#arenaallocator) | A scoped allocator that keeps one arena per owner: what `@set_scoped_allocator(A)` on a class or struct takes. |
+| [`__builtin_set_scoped_allocator_arena`](#__builtin_set_scoped_allocator_arena) | The arena one object owns: the first field `@set_scoped_allocator(A)` adds to a class or struct. |
+| [`__builtin_set_scoped_allocator_arena_end`](#__builtin_set_scoped_allocator_arena_end) | The last field `@set_scoped_allocator(A)` adds to a class or struct: it holds the same handle as the owner's \_\_builtin\_set\_scoped\_allocator\_arena, and is destroyed before every other field. |
+| [`__builtin_set_scoped_allocator_arena_scope`](#__builtin_set_scoped_allocator_arena_scope) | Opens an object's arena for the rest of the enclosing block: what every method of a `@set_scoped_allocator(A)` class or struct starts with. |
 
 ## `Allocator`
 
@@ -241,9 +281,7 @@ Replaces what `create` does when the allocator returns `&null` and the program's
 `@oom_handler`, if it has one, did not ask for another try.
 
 The handler never returns. The default writes `kairo: out of memory` to stderr and exits with
-code 134; on UEFI and on x86 with no operating system it writes to the firmware console or the
-serial port and halts, `--freestanding` included, and a program's own `@oom_handler` or
-`@crash_handler` replaces it. The handler is process-wide, not per thread, and the call is not synchronized.
+code 134. The handler is process-wide, not per thread, and the call is not synchronized.
 
 ## `oom`
 
@@ -303,6 +341,122 @@ Opens the scope: calls `A::enter()` and pushes a frame holding `A`'s functions a
 
 Crashes when `A::range()` overlaps the range of an open scope.
 
+### `__builtin_set_scoped_allocator.__builtin_set_scoped_allocator`
+
+```kairo
+@move
+fn __builtin_set_scoped_allocator(self, other: Self)
+```
+
+Move-only (a @move constructor makes the class non-copyable). The
+scope stays open; other no longer closes it.
+
+## `alloc_raw`
+
+```kairo
+inline fn alloc_raw(size: usize, align: usize) -> unsafe *u8
+```
+
+Allocates `size` bytes from the allocator in effect: the innermost open allocator scope, else
+`Global`. Returns `&null` on failure.
+
+A zero `size` returns `dangling(align)`. Pair the block with `free_raw`.
+
+\### Parameters
+- `align`: A power of two (asserted).
+
+**Safety**
+
+The result is uninitialized memory; free it with `free_raw` using the same `size` and
+  `align`.
+
+## `alloc_raw_after_oom`
+
+```kairo
+inline fn alloc_raw_after_oom(size: usize, align: usize) -> unsafe *u8
+```
+
+What an allocation that does not report failure does after `alloc_raw` returned `&null`:
+runs the out-of-memory path (`oom_retry`) and allocates again, for as long as the program's
+`@oom_handler` asks. Returns the block; never `&null`. Inline so that a program with no
+handler sees the `-> !` call and its null test folds; the loop stays out of line.
+
+## `alloc_raw_retry`
+
+```kairo
+@cold_path
+@no_inline
+fn alloc_raw_retry(size: usize, align: usize) -> unsafe *u8
+```
+
+`alloc_raw_after_oom`'s loop, after the first `oom_retry`.
+
+## `resize_raw_after_oom`
+
+```kairo
+inline fn resize_raw_after_oom(
+    ptr: unsafe *u8,
+    old_size: usize,
+    new_size: usize,
+    align: usize
+) -> unsafe *u8
+```
+
+What a block that must grow does after `resize_raw` returned `&null`: runs the out-of-memory
+path (`oom_retry`) and resizes again, for as long as the program's `@oom_handler` asks.
+Returns the (possibly new) pointer; never `&null`. Inline as `alloc_raw_after_oom` is.
+
+**Safety**
+
+As `resize_raw`; `new_size` is not 0.
+
+## `resize_raw_retry`
+
+```kairo
+@cold_path
+@no_inline
+fn resize_raw_retry(ptr: unsafe *u8, old_size: usize, new_size: usize, align: usize) -> unsafe *u8
+```
+
+`resize_raw_after_oom`'s loop, after the first `oom_retry`.
+
+**Safety**
+
+As `resize_raw`; `new_size` is not 0.
+
+## `free_raw`
+
+```kairo
+inline fn free_raw(ptr: unsafe *u8, size: usize, align: usize)
+```
+
+Gives a block back to whichever allocator it came from: the open scope whose range holds it,
+else `Global`.
+
+With no scope open this is one thread-local load, one test of the size and a call into
+`Global::free`. A zero `size` is a no-op.
+
+**Safety**
+
+`ptr` must come from `alloc_raw` / `resize_raw` (or `dangling` for size 0), with the
+`size` and `align` it was last allocated with.
+
+## `resize_raw`
+
+```kairo
+fn resize_raw(ptr: unsafe *u8, old_size: usize, new_size: usize, align: usize) -> unsafe *u8
+```
+
+Resizes a block with the allocator it came from: in place if that allocator can, else moved.
+Returns the (possibly new) pointer, or `&null` with the block untouched on failure.
+
+A `new_size` of 0 frees the block and returns `dangling(align)`; an `old_size` of 0 is an
+`alloc_raw`.
+
+**Safety**
+
+`ptr` must come from `alloc_raw` / `resize_raw` with `old_size` and `align`.
+
 ## `Uninitialized`
 
 ```kairo
@@ -321,6 +475,15 @@ inline fn Uninitialized(self, ptr: unsafe *u8)
 ```
 
 Wraps raw bytes. The caller vouches for size and alignment.
+
+### `Uninitialized.Uninitialized`
+
+```kairo
+@move
+fn Uninitialized(self, other: Self)
+```
+
+Move constructor: takes over other's storage.
 
 ### `Uninitialized.construct`
 
@@ -394,7 +557,18 @@ Wraps `cap` Ts' worth of raw bytes, with none of them live.
 
 `ptr` must be valid for `cap * sizeof T` bytes at `alignof T`.
 
-## `size`
+### `UninitializedSlice.UninitializedSlice`
+
+```kairo
+@move
+inline fn UninitializedSlice(self, other: Self)
+```
+
+Leaves other empty (&null, 0, 0) so its drop destroys nothing. A null
+ptr here only ever marks a moved-from source: failure is a null
+UninitializedSlice&lt;T>?, never a slice holding &null.
+
+### `UninitializedSlice.size`
 
 ```kairo
 inline fn size(const self) -> usize
@@ -402,7 +576,7 @@ inline fn size(const self) -> usize
 
 Returns the number of live elements.
 
-## `capacity`
+### `UninitializedSlice.capacity`
 
 ```kairo
 inline fn capacity(const self) -> usize
@@ -410,7 +584,7 @@ inline fn capacity(const self) -> usize
 
 Returns the number of elements the storage has room for.
 
-## `as_bytes`
+### `UninitializedSlice.as_bytes`
 
 ```kairo
 inline fn as_bytes(const self) -> unsafe *u8
@@ -418,7 +592,7 @@ inline fn as_bytes(const self) -> unsafe *u8
 
 Returns the storage as raw bytes.
 
-## `push`
+### `UninitializedSlice.push`
 
 ```kairo
 inline fn <...A> push(self, ...args: A)
@@ -430,7 +604,7 @@ Constructs a `T` from `args` in the next free slot.
 
 Traps (`__builtin_trap`) when the slice is full.
 
-## `finish`
+### `UninitializedSlice.finish`
 
 ```kairo
 inline fn finish(self) -> *T
@@ -439,10 +613,576 @@ inline fn finish(self) -> *T
 Every slot is live: ownership of the cap Ts moves to the caller, who
 destroys them and frees capacity() \* sizeof T bytes.
 
-## `clear`
+### `UninitializedSlice.clear`
 
 ```kairo
 fn clear(self)
 ```
 
 Destroys the live prefix, last first. Idempotent.
+
+## `alloc_bytes`
+
+```kairo
+inline fn <A impl Allocator> alloc_bytes(size: usize, align: usize) -> unsafe *u8
+```
+
+Allocates `size` bytes from allocator `A`. Returns `&null` on failure; a zero `size` returns
+`dangling(align)` without calling `A`.
+
+\### Parameters
+- `align`: A power of two (asserted).
+
+## `alloc_bytes_after_oom`
+
+```kairo
+inline fn <A impl Allocator> alloc_bytes_after_oom(size: usize, align: usize) -> unsafe *u8
+```
+
+What an allocation from `A` that does not report failure does after `alloc_bytes` returned
+`&null`: runs the out-of-memory path (`oom_retry`) and allocates again, for as long as the
+program's `@oom_handler` asks. Returns the block; never `&null`. Inline as
+`alloc_raw_after_oom` is.
+
+## `alloc_bytes_retry`
+
+```kairo
+@cold_path
+@no_inline
+fn <A impl Allocator> alloc_bytes_retry(size: usize, align: usize) -> unsafe *u8
+```
+
+`alloc_bytes_after_oom`'s loop, after the first `oom_retry`.
+
+## `free_bytes`
+
+```kairo
+inline fn <A impl Allocator> free_bytes(ptr: unsafe *u8, size: usize, align: usize)
+```
+
+Frees a block to allocator `A`; a zero `size` is a no-op.
+
+**Safety**
+
+`ptr` must be a block `A` returned for this `size` and `align`.
+
+## `alloc_zeroed`
+
+```kairo
+inline fn <A impl FullAllocator> alloc_zeroed(size: usize, align: usize) -> unsafe *u8
+```
+
+Allocates `size` zeroed bytes from allocator `A`. Returns `&null` on failure.
+
+\### Parameters
+- `align`: A power of two (asserted).
+
+## `resize_bytes`
+
+```kairo
+inline fn <A impl FullAllocator> resize_bytes(
+    ptr: unsafe *u8,
+    old_size: usize,
+    new_size: usize,
+    align: usize
+) -> unsafe *u8
+```
+
+In place if the allocator can, else move. &null: nothing changed.
+
+## `resize_in_place`
+
+```kairo
+inline fn <A impl FullAllocator> resize_in_place(
+    ptr: unsafe *u8,
+    old_size: usize,
+    new_size: usize,
+    align: usize
+) -> bool
+```
+
+Grows or shrinks a block of `A` only without moving it; false, with the
+block untouched, when `A` cannot or either size is zero. For containers
+holding objects that are not trivially relocatable.
+`@resize_in_place(size: o, new_size: n, align: a, in: A) p`.
+
+## `try_resize_in_place`
+
+```kairo
+inline fn <A impl FullAllocator> try_resize_in_place(
+    ptr: unsafe *u8,
+    old_size: usize,
+    new_size: usize,
+    align: usize
+) panic(AllocError)
+```
+
+`resize_in_place<A>`, raising an `AllocError` (`new_size`, `align`) where
+that returns false; the block is untouched then.
+`@try_resize_in_place(size: o, new_size: n, align: a, in: A) p`.
+
+## `alloc_in`
+
+```kairo
+inline fn <T, A impl Allocator> alloc_in() -> Uninitialized<T>?
+```
+
+Storage for one T, or null.
+
+## `create_slice_in`
+
+```kairo
+inline fn <T, A impl Allocator> create_slice_in(n: usize) -> UninitializedSlice<T>?
+```
+
+Storage for n Ts from A, or null (including when n \* sizeof T overflows):
+`@alloc(count: n, in: A) T`. A call by name is an error.
+
+## `release_in`
+
+```kairo
+inline fn <T, A impl Allocator> release_in(@move u: Uninitialized<T>)
+```
+
+Gives the storage of an `Uninitialized<T>` back to allocator `A`.
+
+**Safety**
+
+The storage must have come from `A`.
+
+## `destroy_slice_in`
+
+```kairo
+inline fn <T, A impl Allocator> destroy_slice_in(@move s: UninitializedSlice<T>)
+```
+
+Destroys what is live, then frees the storage.
+
+## `__builtin_create_storage`
+
+```kairo
+inline fn <T> __builtin_create_storage() -> unsafe *u8
+```
+
+The block for one T, from the allocator in effect: `@create T(args)`.
+Runs the OOM hook on failure.
+
+## `__builtin_create_storage_in`
+
+```kairo
+inline fn <T, A impl Allocator> __builtin_create_storage_in() -> unsafe *u8
+```
+
+The block for one T, from A: `@create(in: A) T(args)`. Runs the OOM hook
+on failure.
+
+## `__builtin_try_create_storage`
+
+```kairo
+inline fn <T> __builtin_try_create_storage() panic(AllocError) -> unsafe *u8
+```
+
+The block for one T, from the allocator in effect: `@try_create T(args)`.
+Raises an `AllocError` instead of running the OOM hook, and then nothing
+is constructed.
+
+## `__builtin_try_create_storage_in`
+
+```kairo
+inline fn <T, A impl Allocator> __builtin_try_create_storage_in() panic(AllocError) -> unsafe *u8
+```
+
+The block for one T, from A: `@try_create(in: A) T(args)`. Raises an
+`AllocError` instead of running the OOM hook.
+
+## `create_in`
+
+```kairo
+inline fn <T, A impl Allocator, ...Args> create_in(...args: Args) -> *T
+```
+
+What the 0.3.0 compiler, which builds every 0.3 compiler, lowers
+`@create(in: A) T(args)` to. A call by name is an error. Constructors
+never panic, so construction cannot fail once the storage exists.
+
+## `try_create_in`
+
+```kairo
+inline fn <T, A impl Allocator, ...Args> try_create_in(...args: Args) panic(AllocError) -> *T
+```
+
+What the 0.3.0 compiler lowers `@try_create(in: A) T(args)` to. A call
+by name is an error.
+
+## `destroy_in`
+
+```kairo
+inline fn <T, A impl Allocator> destroy_in(p: *T)
+```
+
+Destruct, then free to A, as one step.
+
+## `create`
+
+```kairo
+inline fn <T, ...Args> create(...args: Args) -> *T
+```
+
+What the 0.3.0 compiler, which builds every 0.3 compiler, lowers
+`@create T(args)` to. A call by name is an error.
+
+## `try_create`
+
+```kairo
+inline fn <T, ...Args> try_create(...args: Args) panic(AllocError) -> *T
+```
+
+What the 0.3.0 compiler lowers `@try_create T(args)` to. A call by name
+is an error.
+
+## `destroy`
+
+```kairo
+inline fn <T> destroy(p: *T)
+```
+
+Destroys \*p and gives its storage back to the allocator it came from.
+
+## `create_slice`
+
+```kairo
+inline fn <T> create_slice(n: usize) -> UninitializedSlice<T>?
+```
+
+Storage for n Ts from the allocator in effect, or null: `@alloc(count: n)
+T`. A call by name is an error.
+
+## `destroy_slice`
+
+```kairo
+inline fn <T> destroy_slice(@move s: UninitializedSlice<T>)
+```
+
+Destroys what is live and gives the storage back to its allocator.
+
+## `alloc_storage`
+
+```kairo
+inline fn <T> alloc_storage() -> Uninitialized<T>?
+```
+
+Storage for one T from the allocator in effect, or null. `@alloc T`.
+
+## `free_storage`
+
+```kairo
+inline fn <T> free_storage(p: *T)
+```
+
+Gives the block `p` points at back to the allocator it came from without
+running a destructor. `@free p`.
+
+**Safety**
+
+`*p` is not used afterwards, and whatever it owned is leaked unless it was destroyed
+(`p->finally()`) or moved out first.
+
+## `free_storage`
+
+```kairo
+inline fn <T> free_storage(@move u: Uninitialized<T>)
+```
+
+Gives the storage of an `Uninitialized<T>` back to the allocator it came from. `@free u`.
+
+## `free_storage`
+
+```kairo
+inline fn <T> free_storage(@move s: UninitializedSlice<T>)
+```
+
+Destroys what is live in the slice and gives its storage back to the allocator it came from.
+`@free s`.
+
+## `free_storage_with`
+
+```kairo
+inline fn <A impl Allocator, T> free_storage_with(p: *T)
+```
+
+`free_storage(p)` to allocator `A`. `@free(in: A) p`.
+
+**Safety**
+
+The block must have come from `A`; `*p` is not used afterwards.
+
+## `free_storage_with`
+
+```kairo
+inline fn <A impl Allocator, T> free_storage_with(@move u: Uninitialized<T>)
+```
+
+`free_storage(u)` to allocator `A`. `@free(in: A) u`.
+
+**Safety**
+
+The storage must have come from `A`.
+
+## `free_storage_with`
+
+```kairo
+inline fn <A impl Allocator, T> free_storage_with(@move s: UninitializedSlice<T>)
+```
+
+`free_storage(s)` to allocator `A`. `@free(in: A) s`.
+
+**Safety**
+
+The storage must have come from `A`.
+
+## `destroy_with`
+
+```kairo
+inline fn <A impl Allocator, T> destroy_with(p: *T)
+```
+
+`destroy_in<T, A>(p)` with T taken from the pointer. `@destroy(in: A) p`.
+
+**Safety**
+
+The block must have come from `A`.
+
+## `alloc_raw_zeroed`
+
+```kairo
+inline fn alloc_raw_zeroed(size: usize, align: usize) -> unsafe *u8
+```
+
+`size` zeroed bytes from the allocator in effect. Returns `&null` on failure; a zero `size`
+returns `dangling(align)`. `@alloc_zeroed(size: n, align: a)`.
+
+\### Parameters
+- `align`: A power of two (asserted).
+
+## `resize_raw_in_place`
+
+```kairo
+inline fn resize_raw_in_place(
+    ptr: unsafe *u8,
+    old_size: usize,
+    new_size: usize,
+    align: usize
+) -> bool
+```
+
+Resizes a block in place with the allocator it came from; false, with the block untouched,
+when that allocator cannot, or when either size is zero.
+`@resize_in_place(size: o, new_size: n, align: a) p`.
+
+**Safety**
+
+`ptr` must come from `alloc_raw` / `resize_raw` with `old_size` and `align`.
+
+## `try_resize_raw_in_place`
+
+```kairo
+inline fn try_resize_raw_in_place(
+    ptr: unsafe *u8,
+    old_size: usize,
+    new_size: usize,
+    align: usize
+) panic(AllocError)
+```
+
+`resize_raw_in_place`, raising an `AllocError` (`new_size`, `align`)
+where that returns false; the block is untouched then.
+`@try_resize_in_place(size: o, new_size: n, align: a) p`.
+
+**Safety**
+
+`ptr` must come from `alloc_raw` / `resize_raw` with `old_size` and `align`.
+
+## `ArenaAllocator`
+
+```kairo
+interface ArenaAllocator derives FullAllocator
+```
+
+A scoped allocator that keeps one arena per owner: what `@set_scoped_allocator(A)` on a class
+or struct takes.
+
+`alloc` serves the arena `arena_enter` made current; `free`, `resize` and `realloc` find the
+arena from the block's address. The ranges of two live arenas never overlap.
+
+### `ArenaAllocator.arena_open`
+
+```kairo
+static fn arena_open() -> usize
+```
+
+Makes a new, empty arena and returns its handle, which is never 0.
+
+### `ArenaAllocator.arena_close`
+
+```kairo
+static fn arena_close(arena: usize)
+```
+
+Frees every block of the arena, and the arena.
+
+### `ArenaAllocator.arena_enter`
+
+```kairo
+static fn arena_enter(arena: usize) -> usize
+```
+
+Makes `arena` the one `alloc` serves. Returns the handle it replaces, 0 when none was
+current.
+
+### `ArenaAllocator.arena_leave`
+
+```kairo
+static fn arena_leave(previous: usize)
+```
+
+Makes `previous`, a handle `arena_enter` returned, current again.
+
+### `ArenaAllocator.arena_range`
+
+```kairo
+static fn arena_range(arena: usize) -> (unsafe *u8, unsafe *u8)
+```
+
+Returns the half-open address range `[lo, hi)` every block of `arena` lies in. It is fixed
+for the arena's life.
+
+## `__builtin_set_scoped_allocator_arena`
+
+```kairo
+class <A impl ArenaAllocator> __builtin_set_scoped_allocator_arena
+```
+
+The arena one object owns: the first field `@set_scoped_allocator(A)` adds to a class or
+struct. Its constructor opens the arena.
+
+Move-only: moving the owner moves its arena, and a moved-from \_\_builtin\_set\_scoped\_allocator\_arena owns nothing.
+
+### `__builtin_set_scoped_allocator_arena.__builtin_set_scoped_allocator_arena`
+
+```kairo
+inline fn __builtin_set_scoped_allocator_arena(self)
+```
+
+Opens a new arena, and leaves its handle for the owner's \_\_builtin\_set\_scoped\_allocator\_arena\_end.
+
+### `__builtin_set_scoped_allocator_arena.__builtin_set_scoped_allocator_arena`
+
+```kairo
+@move
+inline fn __builtin_set_scoped_allocator_arena(self, other: Self)
+```
+
+Takes over other's arena; other owns nothing afterwards.
+
+### `__builtin_set_scoped_allocator_arena.handle`
+
+```kairo
+inline fn handle(const self) -> usize
+```
+
+Returns the arena's handle, 0 when this owns none.
+
+### `__builtin_set_scoped_allocator_arena.op ==`
+
+```kairo
+inline fn op ==(const self, const other: Self) -> bool
+```
+
+Always true: an arena is where its owner's memory comes from, not part of the owner's
+value, so an owner's member-by-member `op ==` compares its other fields.
+
+### `__builtin_set_scoped_allocator_arena.take`
+
+```kairo
+fn take(self, other: *__builtin_set_scoped_allocator_arena<A>)
+```
+
+Frees this arena and takes over other's: what a hand-written move constructor of the owner
+starts with, so the blocks it moves across stay with their arena.
+
+## `__builtin_set_scoped_allocator_arena_end`
+
+```kairo
+class <A impl ArenaAllocator> __builtin_set_scoped_allocator_arena_end
+```
+
+The last field `@set_scoped_allocator(A)` adds to a class or struct: it holds the same handle
+as the owner's \_\_builtin\_set\_scoped\_allocator\_arena, and is destroyed before every other field.
+
+### `__builtin_set_scoped_allocator_arena_end.__builtin_set_scoped_allocator_arena_end`
+
+```kairo
+inline fn __builtin_set_scoped_allocator_arena_end(self)
+```
+
+Adopts the arena the owner's \_\_builtin\_set\_scoped\_allocator\_arena opened.
+
+### `__builtin_set_scoped_allocator_arena_end.__builtin_set_scoped_allocator_arena_end`
+
+```kairo
+@move
+inline fn __builtin_set_scoped_allocator_arena_end(self, other: Self)
+```
+
+Takes over other's handle; other holds none afterwards.
+
+### `__builtin_set_scoped_allocator_arena_end.op ==`
+
+```kairo
+inline fn op ==(const self, const other: Self) -> bool
+```
+
+Always true, as \_\_builtin\_set\_scoped\_allocator\_arena's: the owner's `op ==` compares its other fields.
+
+### `__builtin_set_scoped_allocator_arena_end.take`
+
+```kairo
+fn take(self, other: *__builtin_set_scoped_allocator_arena_end<A>)
+```
+
+Takes over other's handle after the owner's \_\_builtin\_set\_scoped\_allocator\_arena took the arena: the second
+statement of a hand-written move constructor of the owner.
+
+## `__builtin_set_scoped_allocator_arena_scope`
+
+```kairo
+class <A impl ArenaAllocator> __builtin_set_scoped_allocator_arena_scope
+```
+
+Opens an object's arena for the rest of the enclosing block: what every method of a
+`@set_scoped_allocator(A)` class or struct starts with.
+
+Allocations through the non-`_in` family, in the method and everything it calls on this thread,
+come from the object's arena until the guard is destroyed. A guard over an \_\_builtin\_set\_scoped\_allocator\_arena that
+owns nothing opens no scope.
+
+### `__builtin_set_scoped_allocator_arena_scope.__builtin_set_scoped_allocator_arena_scope`
+
+```kairo
+inline fn __builtin_set_scoped_allocator_arena_scope(
+    self,
+    arena: *const __builtin_set_scoped_allocator_arena<A>
+)
+```
+
+Opens the scope: makes the arena current and pushes a frame holding `A`'s functions and
+the arena's range.
+
+### `__builtin_set_scoped_allocator_arena_scope.__builtin_set_scoped_allocator_arena_scope`
+
+```kairo
+@move
+fn __builtin_set_scoped_allocator_arena_scope(self, other: Self)
+```
+
+Move-only. The scope stays open; other no longer closes it.

@@ -74,6 +74,8 @@ std::iter
 | [`extend Peekable<I> impl PointerItems`](#extend-peekablei-impl-pointeritems) |  |
 | [`extend Chain<I, J> impl PointerItems requires I impl PointerItems && J impl PointerItems`](#extend-chaini-j-impl-pointeritems-requires-i-impl-pointeritems--j-impl-pointeritems) |  |
 | [`extend Rev<I> impl PointerItems requires I impl PointerItems`](#extend-revi-impl-pointeritems-requires-i-impl-pointeritems) |  |
+| [`extend Iter<I> impl Iterator`](#extend-iteri-impl-iterator) |  |
+| [`extend Iter<I>`](#extend-iteri) |  |
 
 ## `Iter`
 
@@ -518,3 +520,197 @@ extend <I impl Iterator, J impl Iterator> Chain<I, J> impl PointerItems requires
 ```kairo
 extend <I impl DoubleEnded> Rev<I> impl PointerItems requires I impl PointerItems
 ```
+
+## `extend Iter<I> impl Iterator`
+
+```kairo
+extend <I impl Iterator> Iter<I> impl Iterator
+```
+
+## `extend Iter<I>`
+
+```kairo
+extend <I impl Iterator> Iter<I>
+```
+
+### `Iter<I>.map`
+
+```kairo
+inline fn <U> map(self, f: fn(I::Item) -> U) -> Iter<Map<I, U>>
+```
+
+### `Iter<I>.filter`
+
+```kairo
+inline fn filter(self, f: fn(*const I::Item) -> bool) -> Iter<Filter<I>>
+```
+
+### `Iter<I>.filter_map`
+
+```kairo
+inline fn <U> filter_map(self, f: fn(I::Item) -> U?) -> Iter<FilterMap<I, U>>
+```
+
+### `Iter<I>.flat_map`
+
+```kairo
+inline fn <J impl Iterator> flat_map(self, f: fn(I::Item) -> J) -> Iter<FlatMap<I, J>>
+```
+
+### `Iter<I>.enumerate`
+
+```kairo
+inline fn enumerate(self) -> Iter<Enumerate<I>>
+```
+
+### `Iter<I>.zip`
+
+```kairo
+inline fn <J impl Iterator> zip(self, other: J) -> Iter<Zip<I, J>>
+```
+
+### `Iter<I>.chain`
+
+```kairo
+inline fn <J impl Iterator> chain(
+    self,
+    other: J
+) -> Iter<Chain<I, J>> requires __builtin_is_same<J::Item, I::Item>()
+```
+
+### `Iter<I>.take`
+
+```kairo
+inline fn take(self, n: usize) -> Iter<Take<I>>
+```
+
+### `Iter<I>.skip`
+
+```kairo
+inline fn skip(self, n: usize) -> Iter<Skip<I>>
+```
+
+### `Iter<I>.take_while`
+
+```kairo
+inline fn take_while(self, f: fn(*const I::Item) -> bool) -> Iter<TakeWhile<I>>
+```
+
+### `Iter<I>.skip_while`
+
+```kairo
+inline fn skip_while(self, f: fn(*const I::Item) -> bool) -> Iter<SkipWhile<I>>
+```
+
+### `Iter<I>.step_by`
+
+```kairo
+inline fn step_by(self, n: usize) -> Iter<StepBy<I>>
+```
+
+Traps when `n` is zero.
+
+### `Iter<I>.peekable`
+
+```kairo
+inline fn peekable(self) -> Iter<Peekable<I>>
+```
+
+### `Iter<I>.collect`
+
+```kairo
+inline fn <C impl FromIterator<I::Item>> collect(self) -> C requires !(I impl ExactSize)
+```
+
+The target's `from_iter` gets the chain with a lower bound on its
+length as the hint. A vector is built here instead, with one
+allocation and no capacity test when the chain's length is exact (a
+slice source under adapters that keep or cut the length).
+
+COMPILER-WORKAROUND(overload-across-extends): the clause keeps this
+one off a chain that has the sized `collect`. A generic member
+declared in two extensions under different bounds is ambiguous at
+the call, where a member with no parameter of its own is not.
+
+### `Iter<I>.fold`
+
+```kairo
+inline fn <A> fold(self, init: A, f: fn(A, I::Item) -> A) -> A
+```
+
+### `Iter<I>.reduce`
+
+```kairo
+inline fn reduce(self, f: fn(I::Item, I::Item) -> I::Item) -> I::Item?
+```
+
+Null when there is no item; the one item when there is one.
+
+### `Iter<I>.count`
+
+```kairo
+inline fn count(self) -> usize
+```
+
+Runs the whole chain: an adapter's callback may be observed, so the
+count is never read from a length.
+
+### `Iter<I>.last`
+
+```kairo
+inline fn last(self) -> I::Item?
+```
+
+### `Iter<I>.nth`
+
+```kairo
+inline fn nth(self, n: usize) -> I::Item?
+```
+
+Item `n`, counting from zero; the items before it are dropped.
+
+### `Iter<I>.find`
+
+```kairo
+inline fn find(self, f: fn(*const I::Item) -> bool) -> I::Item?
+```
+
+### `Iter<I>.position`
+
+```kairo
+inline fn position(self, f: fn(*const I::Item) -> bool) -> usize?
+```
+
+### `Iter<I>.any`
+
+```kairo
+inline fn any(self, f: fn(*const I::Item) -> bool) -> bool
+```
+
+### `Iter<I>.all`
+
+```kairo
+inline fn all(self, f: fn(*const I::Item) -> bool) -> bool
+```
+
+### `Iter<I>.for_each`
+
+```kairo
+inline fn for_each(self, f: fn(I::Item))
+```
+
+### `Iter<I>.partition`
+
+```kairo
+fn partition(self, f: fn(*const I::Item) -> bool) -> ([I::Item], [I::Item])
+```
+
+The items the predicate holds for, then the others, each in order.
+
+### `Iter<I>.group_by`
+
+```kairo
+fn <K impl Hash> group_by(self, key: fn(*const I::Item) -> K) ->
+```
+
+Keys in order of first appearance; each group in the order pulled.
