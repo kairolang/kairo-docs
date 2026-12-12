@@ -137,7 +137,7 @@ Eval bodies must be deterministic and free of side effects. The following are no
 
 ## Eval If
 
-`eval if` selects a branch at compile time. The condition must be a compile-time constant. Only the selected branch is compiled: the others are not type-checked and produce no code. Imports are resolved before the branch is chosen, so an `import` in an untaken branch must still resolve on the target: its module must exist, and the names a named import lists must be in it. A glob import (`import m::*`) lists no names. Such an import binds nothing: outside its branch, its module name, alias and glob names are not in scope, and the module is compiled only if another import reaches it.
+`eval if` selects a branch at compile time. The condition must be a compile-time constant. Only the selected branch is compiled: the others are not type-checked and produce no code. Imports are resolved before the branch is chosen, so an `import` in an untaken branch must still resolve on the target: its module must exist, and the names a named import lists must be in it. A glob import (`import m::*`) lists no names. Such an import binds nothing, a named one included (its names are checked against the module, then not bound): outside its branch, its module name, alias and glob names are not in scope, and the module is compiled only if another import reaches it.
 
 An interface body and an extension body take `eval if` too: a function in the selected branch of an interface is one of its requirements, a function in the selected branch of an extension is one of its methods, and the other branches add nothing.
 
@@ -292,7 +292,7 @@ struct Header {
 }
 ```
 
-It stands in a function body, at the top level of a file (beside `fn main` in the root file), at module scope and in a struct, class or union body. In a type body it is checked once the type is complete, so it can state the type's own size; in a generic record it is checked for each instance. It is an error in an interface or extension body (S048E).
+The condition must be a compile-time expression. It stands in a function body, at the top level of a file (beside `fn main` in the root file), at module scope and in a struct, class or union body. In a type body it is checked once the type is complete, so `sizeof` and `offsetof` of the type itself work; in a generic type it is checked for each instance. It is an error in an interface or extension body (S048E).
 
 ## Eval and Types
 
