@@ -412,8 +412,6 @@ fn copy_all(paths: [string]) {
 
 A `finally` body is checked against every exit where it runs. Whatever the rest of the block does after the `finally` may already have happened when the body runs, so a nullable checked before the `finally` is non-null in the body only if nothing after the `finally` in that block can make it maybe null. A write in the body takes effect where the body runs: the statements after the `finally` do not see it, and the code after the block does. See [`finally` bodies](/docs/language/nullables/#finally-bodies).
 
-This differs from Go's `defer`, which always waits for the function to return.
-
 ---
 
 ## `assert`
