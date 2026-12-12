@@ -1,6 +1,6 @@
 ---
 title: kld
-description: "kld, the Kairo linker driver: defaults to LLD for ELF, Mach-O, PE/COFF and WASM targets and checks the C++ ABI contract at link time."
+description: "kld, the Kairo linker driver: defaults to LLD for ELF, Mach-O, PE/COFF and WASM targets and checks two ABI properties of Kairo objects at link time."
 ---
 
 # kld
@@ -25,4 +25,4 @@ For these the compiler looks for `kld` in the same `bin/` directory as itself, a
 
 ## The C++ ABI check
 
-Because `kairo` and `kcc` both use the same pinned compiler, the objects of one program agree on layout and mangling. At link time the linker driver also verifies the contract recorded in those objects, so an object built by a different compiler version is reported as a link error instead of misbehaving at run time. See [kairo, kcc & Cross-compilation](/docs/language/c-cpp-toolchain/) and [ABI Compatibility](/docs/language/c-cpp-abi/).
+`kairo` and `kcc` record a small ABI note in each object they produce. At link time `kld` checks two things across those notes: that objects using a `@preserve_*` calling convention were built by the same LLVM major, and that the objects agree on whether the global allocator is set. A mismatch is a link error naming the objects. Settings that change type layout (`-fno-rtti` against `-frtti`) are not compared. See [ABI Compatibility](/docs/language/c-cpp-abi/#link-time-abi-verification) and [kairo, kcc & Cross-compilation](/docs/language/c-cpp-toolchain/).
