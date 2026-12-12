@@ -613,10 +613,11 @@ Structs and classes are distinct types:
 |---|---|---|
 | Member default visibility | `priv` (`prot` under a `module.k`) | `pub` for all members |
 | Methods in body | Yes | No (use [extends](/docs/language/extends/)) |
-| Aggregate initialization | Only if the class declares no constructor | Yes (`Foo { field: value }`) |
-| Inheritance | `derives` | Not supported |
-| Virtual dispatch | Yes | No |
-| Lifecycle categories | Yes | N/A (no transfer constructors; copyable whenever every field is) |
+| Brace initialization | Only if the class declares no constructor | Always, field by field (`Foo { field: value }`); no constructor runs |
+| Inheritance, `final` | `derives`, `final` | Not supported (S111E, S113E) |
+| Virtual dispatch | Yes | No (S112E) |
+| Lifecycle | `@copy`, `@move`, `op finally`; categories | None of its own (S110E): memberwise from the fields |
+| `impl Eq`, `Hash`, `Ord` | Write the operators | Memberwise from the fields when none is written |
 
 See [Structures](/docs/language/structures/).
 
@@ -695,7 +696,7 @@ final class Immutable {
 
 ---
 
-A class or struct whose only constructor is `@copy` or `@move` cannot be built with braces (SC088E).
+A class whose only constructor is `@copy` or `@move` cannot be built with braces (SC088E), and neither can a class that declares any constructor. A struct is always built from braces, field by field, whatever constructors it declares: no constructor runs.
 
 ## See also
 

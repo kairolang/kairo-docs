@@ -97,7 +97,7 @@ var lock = ScopeLock()
 
 ### Structs
 
-Structs have value semantics. Assignment copies their object representation byte-for-byte via `memcpy`. Because structs cannot define constructors, destructors, or transfer constructors, this copy is always valid.
+Structs have value semantics, and a struct is its fields: assignment copies or moves each field, and destruction destroys each field, with no code of the struct's own (`@copy`, `@move` and `op finally` are S110E in a struct). A struct of plain fields copies as its bytes; one holding a `string` moves like it.
 
 ```kairo
 struct Point { var x: f64; var y: f64 }
@@ -391,7 +391,7 @@ After a value is moved, the source is **moved-from**. Using it is a compile erro
 | COPY          | Copy       | Live         | Copy (caller keeps)   |
 | MOVE          | Move       | Invalidated  | Move (caller loses)   |
 | NON_TRANSFER  | Error      | N/A          | Error                 |
-| Struct        | memcpy     | Live         | memcpy (caller keeps) |
+| Struct        | Per field  | Per field    | Per field             |
 
 Escape and ownership violations are a *hard error with the fix* in every build mode; `-ftether-writes` applies the fix in the compiled program and warns instead. They are never runtime checks; that is reserved for access obligations like bounds. See [Tether The Residual Table](/docs/language/tether-proof-model/#the-residual-table).
 
