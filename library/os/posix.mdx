@@ -25,12 +25,12 @@ The family exists only when compiling for that OS. Generated areas hold constant
 | `errno` | 89 | 0 |
 | `fcntl` | 40 | 0 |
 | `in_h` | 78 | 0 |
-| `libc` | 0 | 131 |
+| `libc` | 0 | 140 |
 | `misc` | 314 | 0 |
 | `siginfo_consts` | 40 | 0 |
 | `socket` | 54 | 0 |
 | `termios` | 93 | 0 |
-| `types` | 0 | 46 |
+| `types` | 0 | 49 |
 
 ## Contents
 
@@ -54,6 +54,25 @@ errno of the calling thread.
 ```kairo
 inline fn set_err(e: i32)
 ```
+
+### `start_arg_count`
+
+```kairo
+inline fn start_arg_count() -> i32
+```
+
+The argument count the program's entry recorded before any global
+initializer ran; 0 in a library loaded into a program that is not
+Kairo's.
+
+### `start_arg_values`
+
+```kairo
+inline fn start_arg_values() -> unsafe *unsafe *c_char
+```
+
+The argument vector the program's entry recorded, as the OS laid it
+out; null where start\_arg\_count is 0.
 
 ### `close`
 
@@ -213,6 +232,24 @@ inline fn ftruncate(fd: i32, len: i64) -> i32
 ```kairo
 inline fn fstat(fd: i32, st: unsafe *Stat) unsafe -> i32
 ```
+
+### `timespec_set`
+
+```kairo
+inline fn timespec_set(t: unsafe *Timespec, sec: i64, nsec: i64) unsafe -> bool
+```
+
+Sets `t` to `sec` seconds and `nsec` nanoseconds; false when `sec`
+does not fit the target's time\_t.
+
+### `getrlimit`
+
+```kairo
+inline fn getrlimit(resource: i32, rl: unsafe *Rlimit) unsafe -> i32
+```
+
+The soft and hard limits of `resource` (RLIMIT\_NOFILE, ...); 0, or -1
+with errno.
 
 ### `fstatat`
 
@@ -587,6 +624,72 @@ inline fn gai_strerror(code: i32) unsafe -> unsafe *const c_char
 ```kairo
 inline fn getpid() -> PidT
 ```
+
+### `geteuid`
+
+```kairo
+inline fn geteuid() -> UidT
+```
+
+### `getpwnam_r`
+
+```kairo
+inline fn getpwnam_r(
+    name: unsafe *const c_char,
+    pwd: unsafe *Passwd,
+    buf: unsafe *c_char,
+    len: usize,
+    result: unsafe *unsafe *Passwd
+) unsafe -> i32
+```
+
+The user database's entry for the user `name`, its strings in `buf`.
+As `getpwuid_r`.
+
+### `getgrgid_r`
+
+```kairo
+inline fn getgrgid_r(
+    gid: GidT,
+    grp: unsafe *Group,
+    buf: unsafe *c_char,
+    len: usize,
+    result: unsafe *unsafe *Group
+) unsafe -> i32
+```
+
+The group database's entry for `gid`, its strings and member list
+in `buf`. 0 with `*result` null: no such group; ERANGE: `buf` is too
+small.
+
+### `getgrnam_r`
+
+```kairo
+inline fn getgrnam_r(
+    name: unsafe *const c_char,
+    grp: unsafe *Group,
+    buf: unsafe *c_char,
+    len: usize,
+    result: unsafe *unsafe *Group
+) unsafe -> i32
+```
+
+The group database's entry for the group `name`. As `getgrgid_r`.
+
+### `getpwuid_r`
+
+```kairo
+inline fn getpwuid_r(
+    uid: UidT,
+    pwd: unsafe *Passwd,
+    buf: unsafe *c_char,
+    len: usize,
+    result: unsafe *unsafe *Passwd
+) unsafe -> i32
+```
+
+The user database's entry for `uid`, its strings in `buf`. 0 with
+`*result` null: no such user; ERANGE: `buf` is too small.
 
 ### `getppid`
 
@@ -1129,6 +1232,14 @@ type Stat = c::os::stat_t
 `struct stat`. On x86\_64 macOS fstat and fstatat bind to their
 `$INODE64` symbols, which fill this 64-bit-inode layout.
 
+### `Rlimit`
+
+```kairo
+type Rlimit = c::os::rlimit_s
+```
+
+`struct rlimit`: `rlim_cur`, the soft limit, and `rlim_max`.
+
 ### `Timespec`
 
 ```kairo
@@ -1249,6 +1360,22 @@ type AddrInfo = c::os::addrinfo_s
 ```
 
 `struct addrinfo`.
+
+### `Group`
+
+```kairo
+type Group = c::os::group_s
+```
+
+`struct group`, a group database entry.
+
+### `Passwd`
+
+```kairo
+type Passwd = c::os::passwd_s
+```
+
+`struct passwd`, a user database entry.
 
 ### `Utsname`
 

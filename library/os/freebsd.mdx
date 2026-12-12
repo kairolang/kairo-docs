@@ -25,14 +25,14 @@ The family exists only when compiling for that OS. Generated areas hold constant
 | `fcntl` | 47 | 0 |
 | `in6` | 92 | 0 |
 | `in_h` | 188 | 0 |
-| `libc` | 11 | 21 |
-| `misc` | 360 | 0 |
+| `libc` | 11 | 26 |
+| `misc` | 389 | 0 |
 | `mman` | 57 | 0 |
 | `param` | 81 | 0 |
 | `socket` | 173 | 0 |
 | `sysctl` | 200 | 0 |
 | `tcp` | 233 | 0 |
-| `types` | 0 | 6 |
+| `types` | 0 | 8 |
 | `umtx` | 56 | 0 |
 | `unistd` | 85 | 0 |
 
@@ -169,6 +169,57 @@ inline fn clock_nanosleep(
 
 `flags` is 0 or TIMER\_ABSTIME. Returns an error number (not -1 and
 errno).
+
+### `timerfd_create`
+
+```kairo
+inline fn timerfd_create(clock: ClockId, flags: i32) -> i32
+```
+
+`flags`: TFD\_NONBLOCK, TFD\_CLOEXEC.
+
+### `timerfd_settime`
+
+```kairo
+inline fn timerfd_settime(
+    fd: i32,
+    flags: i32,
+    value: unsafe *const Itimerspec,
+    prev: unsafe *Itimerspec
+) unsafe -> i32
+```
+
+`flags`: 0 or TFD\_TIMER\_ABSTIME; `prev` may be null.
+
+### `inotify_init1`
+
+```kairo
+inline fn inotify_init1(flags: i32) -> i32
+```
+
+`flags`: IN\_NONBLOCK, IN\_CLOEXEC. Fails with EINVAL below FreeBSD 15,
+which has no inotify: the probe a caller makes before the other two.
+
+### `inotify_add_watch_at`
+
+```kairo
+inline fn inotify_add_watch_at(
+    fd: i32,
+    dfd: i32,
+    path: unsafe *const c_char,
+    mask: u32
+) unsafe -> i32
+```
+
+The watch descriptor of `path`'s inode, `path` taken relative to
+`dfd` (AT\_FDCWD or a directory); the same descriptor when the inode
+has one in `fd` already.
+
+### `inotify_rm_watch`
+
+```kairo
+inline fn inotify_rm_watch(fd: i32, wd: i32) -> i32
+```
 
 ### `getrandom`
 
@@ -352,6 +403,23 @@ type UmtxTime = c::_umtx_time
 
 `struct _umtx_time`, the timeout of a umtx wait: a timespec, UMTX\_ABSTIME
 or 0, and the clock.
+
+### `Itimerspec`
+
+```kairo
+type Itimerspec = c::itimerspec
+```
+
+`struct itimerspec`, for timerfd\_settime.
+
+### `InotifyEventHead`
+
+```kairo
+type InotifyEventHead = c::os::inotify_event_head
+```
+
+The head of one inotify record (FreeBSD 15 and later): `wd`, `mask`,
+`cookie`, `len`; the name's `len` bytes follow it.
 
 ### `cpu_count`
 

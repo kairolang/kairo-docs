@@ -28,11 +28,12 @@ The family exists only when compiling for that OS. Generated areas hold constant
 | `exception_types` | 40 | 0 |
 | `fcntl` | 95 | 0 |
 | `fp_reg` | 42 | 0 |
+| `fsevents` | 0 | 7 |
 | `if_h` | 51 | 0 |
 | `in6` | 78 | 0 |
 | `in_h` | 165 | 0 |
 | `kern_return` | 59 | 0 |
-| `libc` | 3 | 18 |
+| `libc` | 3 | 19 |
 | `loader` | 248 | 0 |
 | `machine` | 180 | 0 |
 | `message` | 139 | 0 |
@@ -42,7 +43,7 @@ The family exists only when compiling for that OS. Generated areas hold constant
 | `port` | 114 | 0 |
 | `proc` | 58 | 0 |
 | `resource` | 72 | 0 |
-| `shim` | 10 | 0 |
+| `shim` | 34 | 0 |
 | `socket` | 123 | 0 |
 | `sockio` | 69 | 0 |
 | `sysctl` | 224 | 0 |
@@ -50,6 +51,88 @@ The family exists only when compiling for that OS. Generated areas hold constant
 | `termios` | 45 | 0 |
 | `thread_status` | 78 | 0 |
 | `unistd` | 85 | 0 |
+
+## Contents
+
+| Name | Summary |
+| --- | --- |
+| [`fsevents`](#fsevents) |  |
+| [`libc`](#libc) |  |
+
+## `fsevents`
+
+### `FseCallback`
+
+```kairo
+type FseCallback = c::os::fsevents_callback
+```
+
+A stream's callback: the stream, the `info` it was made with, the
+number of events, their paths (extended data: read each with
+`fsevents_record`), their flags and their ids.
+
+### `fsevents_open`
+
+```kairo
+inline fn fsevents_open(
+    callback: FseCallback,
+    info: unsafe *void,
+    path: unsafe *const c_char,
+    latency: f64,
+    flags: u32,
+    queue: unsafe *void
+) unsafe -> unsafe *void
+```
+
+A started stream on the directory `path`, calling `callback` with
+`info` on `queue`; null when the frameworks are missing or the
+stream cannot be made. `latency` is in seconds.
+
+### `fsevents_close`
+
+```kairo
+inline fn fsevents_close(stream: unsafe *void) unsafe
+```
+
+Stops and frees a stream `fsevents_open` made; a callback running on
+its queue may still finish.
+
+### `fsevents_record`
+
+```kairo
+inline fn fsevents_record(
+    paths: unsafe *void,
+    index: usize,
+    buffer: unsafe *c_char,
+    capacity: isize,
+    file_id: unsafe *u64
+) unsafe -> isize
+```
+
+Event `index` of a callback's `paths`: its path into `buffer`,
+terminated, and its file id; the path's length, or -1.
+
+### `watch_queue_create`
+
+```kairo
+inline fn watch_queue_create() -> unsafe *void
+```
+
+A serial dispatch queue.
+
+### `watch_queue_drain`
+
+```kairo
+inline fn watch_queue_drain(queue: unsafe *void) unsafe
+```
+
+Returns once every block queued on `queue` before the call has run.
+
+### `watch_queue_release`
+
+```kairo
+inline fn watch_queue_release(queue: unsafe *void) unsafe
+```
 
 ## `libc`
 
@@ -61,6 +144,15 @@ type Kevent = c::os::kevent_t
 
 `struct kevent`. Its field types differ per OS (`udata` is `void*`
 everywhere, `filter` and `flags` are 32-bit on NetBSD).
+
+### `fcntl_getpath`
+
+```kairo
+inline fn fcntl_getpath(fd: i32, buffer: unsafe *c_char) unsafe -> i32
+```
+
+The path the open file `fd` names now, into `buffer` (MAXPATHLEN
+bytes, terminated): fcntl(F\_GETPATH). 0, or -1 with errno.
 
 ### `kqueue`
 

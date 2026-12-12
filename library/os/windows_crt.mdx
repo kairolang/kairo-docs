@@ -21,7 +21,7 @@ The family exists only when compiling for that OS. Generated areas hold constant
 
 | Area | Constants | Functions and types |
 | --- | --- | --- |
-| `crt` | 0 | 3 |
+| `crt` | 0 | 7 |
 
 ## `crt`
 
@@ -37,6 +37,37 @@ The CRT's errno of the calling thread (not GetLastError).
 
 ```kairo
 inline fn set_err(e: i32)
+```
+
+### `get_osfhandle`
+
+```kairo
+inline fn get_osfhandle(fd: i32) -> isize
+```
+
+The OS handle CRT fd `fd` holds; -1 when fd is not open, -2 when it
+is a standard fd with no handle (a program with no console).
+
+### `open_osfhandle`
+
+```kairo
+inline fn open_osfhandle(handle: isize, flags: i32) -> i32
+```
+
+A new CRT fd that owns `handle`; -1 with errno on failure.
+
+### `dup2`
+
+```kairo
+inline fn dup2(from: i32, to: i32) -> i32
+```
+
+Makes CRT fd `to` a copy of `from` (its own duplicated OS handle).
+
+### `close`
+
+```kairo
+inline fn close(fd: i32) -> i32
 ```
 
 ### `exit`

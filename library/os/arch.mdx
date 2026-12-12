@@ -23,7 +23,15 @@ The family exists on every target; each area only when compiling for its archite
 | --- | --- | --- |
 | `arm` | 0 | 3 |
 | `cpu` | 0 | 11 |
-| `x86` | 0 | 2 |
+| `thread` | 6 | 17 |
+| `x86` | 0 | 14 |
+
+## Contents
+
+| Name | Summary |
+| --- | --- |
+| [`cpu`](#cpu) |  |
+| [`thread`](#thread) |  |
 
 ## `cpu`
 
@@ -38,6 +46,7 @@ The time-stamp counter.
 ### `rdrand`
 
 ```kairo
+@target("rdrnd")
 inline fn rdrand(out: unsafe *u64) unsafe -> bool
 ```
 
@@ -47,6 +56,7 @@ Unsafe: the CPU must have RDRAND (CPUID leaf 1, ecx bit 30).
 ### `rdseed`
 
 ```kairo
+@target("rdseed")
 inline fn rdseed(out: unsafe *u64) unsafe -> bool
 ```
 
@@ -123,6 +133,215 @@ inline fn pause()
 
 A hint inside a spin loop: the core may slow down or let its other
 thread run. Does nothing on an architecture without such a hint.
+
+## `thread`
+
+### `PRESENT`
+
+```kairo
+eval PRESENT: bool
+```
+
+The scheduler is linked on this target.
+
+### `create`
+
+```kairo
+inline fn create(
+    entry: unsafe fn(unsafe *void),
+    arg: unsafe *void,
+    stack: usize
+) unsafe -> unsafe *void
+```
+
+Starts `entry(arg)` on a new thread with a stack of at least `stack`
+bytes (0: the default, 128 KiB; else at least `min_stack()`, rounded
+to 4 KiB). Null when the thread's memory cannot be had. The first call
+starts the scheduler.
+
+### `join`
+
+```kairo
+inline fn join(t: unsafe *void) unsafe
+```
+
+Waits for the thread to end, then drops the handle. Joining the
+calling thread stops the program.
+
+### `detach`
+
+```kairo
+inline fn detach(t: unsafe *void) unsafe
+```
+
+Drops the handle; the thread's memory is freed when it ends.
+
+### `id`
+
+```kairo
+inline fn id() -> u64
+```
+
+The calling thread's id: 1 for the main thread, never reused.
+
+### `yield_now`
+
+```kairo
+inline fn yield_now()
+```
+
+Runs another ready thread, if there is one.
+
+### `set_name`
+
+```kairo
+inline fn set_name(name: unsafe *const u8, len: usize) unsafe
+```
+
+Keeps up to 31 bytes of `name` for the calling thread.
+
+### `min_stack`
+
+```kairo
+inline fn min_stack() -> usize
+```
+
+The smallest stack `create` gives: 64 KiB.
+
+### `sleep_ns`
+
+```kairo
+inline fn sleep_ns(ns: u64)
+```
+
+Blocks the calling thread for at least `ns` nanoseconds.
+
+### `wait`
+
+```kairo
+inline fn wait(
+    addr: unsafe *const u32,
+    expected: u32,
+    timeout_ns: u64,
+    has_timeout: bool
+) unsafe -> bool
+```
+
+Blocks while `*addr == expected`, at most `timeout_ns` when
+`has_timeout`. False when the timeout passed; it may also return for
+no reason, and the caller reads the word again.
+
+### `wake`
+
+```kairo
+inline fn wake(addr: unsafe *const u32, all: bool) unsafe
+```
+
+Wakes one thread waiting on `addr`, or all of them.
+
+### `started`
+
+```kairo
+inline fn started() -> bool
+```
+
+Whether a thread was ever created: before that, nothing but an
+interrupt handler can change a word a wait reads.
+
+### `crash_mine`
+
+```kairo
+inline fn crash_mine() -> bool
+```
+
+Whether the calling thread owns a crash in progress. Its output must
+not wait on a lock: the thread that holds one may be parked for good.
+
+### `shadow_stack`
+
+```kairo
+inline fn shadow_stack() -> bool
+```
+
+Whether the boot core runs with shadow stacks, which a thread's own
+stack does not have: `create` cannot be used then.
+
+### `measure_hz`
+
+```kairo
+inline fn measure_hz() -> u64
+```
+
+Measures the processor counter's rate in Hz over 10 ms, against PIT
+channel 2 on x86 (after ExitBootServices too) or the firmware's Stall;
+aarch64 reads CNTFRQ\_EL0. 0 when nothing can time it.
+
+### `set_counter_hz`
+
+```kairo
+inline fn set_counter_hz(hz: u64)
+```
+
+Hands the scheduler the counter's rate; sys::standin::clock is the
+one source of it, and the first create needs it.
+
+### `MEASURES_HZ`
+
+```kairo
+eval MEASURES_HZ: bool
+```
+
+`measure_hz` is there.
+
+### `PRESENT`
+
+```kairo
+eval PRESENT: bool
+```
+
+The scheduler is not linked on this target.
+
+### `MEASURES_HZ`
+
+```kairo
+eval MEASURES_HZ: bool
+```
+
+`measure_hz` is there.
+
+### `measure_hz`
+
+```kairo
+inline fn measure_hz() -> u64
+```
+
+The processor counter's rate in Hz: what CPUID reports, else measured
+over 10 ms against PIT channel 2, then with no firmware the HPET and
+the ACPI PM timer. 0 when nothing can time it.
+
+### `PRESENT`
+
+```kairo
+eval PRESENT: bool
+```
+
+The scheduler is not linked on this target.
+
+### `MEASURES_HZ`
+
+```kairo
+eval MEASURES_HZ: bool
+```
+
+`measure_hz` is not there.
+
+### `crash_mine`
+
+```kairo
+inline fn crash_mine() -> bool
+```
+
+Without the scheduler one thread runs: no other holds a lock.
 
 ## Source
 

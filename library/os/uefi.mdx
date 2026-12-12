@@ -46,15 +46,18 @@ The family exists only when compiling for that OS. Generated areas hold constant
 | `devicepath` | 104 | 53 |
 | `dhcp4` | 23 | 20 |
 | `dhcp6` | 24 | 24 |
+| `dns4` | 2 | 17 |
+| `dns6` | 2 | 17 |
 | `ebc` | 94 | 6 |
 | `firmwaremanagement` | 32 | 11 |
 | `http` | 58 | 17 |
-| `image` | 0 | 3 |
+| `image` | 0 | 4 |
 | `imageauthentication` | 30 | 10 |
+| `ip4config2` | 11 | 9 |
 | `ip6` | 34 | 25 |
 | `ipsecconfig` | 24 | 29 |
 | `kms` | 43 | 17 |
-| `misc` | 1156 | 1413 |
+| `misc` | 1111 | 1288 |
 | `mmcpu` | 84 | 7 |
 | `mtftp4` | 20 | 25 |
 | `mtftp6` | 20 | 25 |
@@ -79,9 +82,13 @@ The family exists only when compiling for that OS. Generated areas hold constant
 | `statuscodedatatypeid` | 41 | 29 |
 | `supplicant` | 34 | 14 |
 | `tcgalgorithmregistry` | 73 | 0 |
+| `tcp4` | 13 | 25 |
+| `tcp6` | 13 | 24 |
 | `tls` | 37 | 20 |
 | `tpm12` | 451 | 141 |
 | `tpm20` | 475 | 197 |
+| `udp4` | 2 | 17 |
+| `udp6` | 2 | 16 |
 | `uefibasetype` | 62 | 11 |
 | `uefiinternalformrepresentation` | 413 | 214 |
 | `uefipxe` | 265 | 50 |
@@ -126,6 +133,18 @@ the serial port (on x86) and halts, and the runtime services stay.
 
 Returns EFI\_SUCCESS, also when boot services already ended, or the
 firmware's error, with boot services still running.
+
+### `firmware_call`
+
+```kairo
+fn firmware_call(f: unsafe fn(unsafe *void), arg: unsafe *void) unsafe
+```
+
+Runs `f(arg)` where firmware may be called: from a thread other than
+main, on the firmware gate's stack of 128 KiB (what UEFI gives an
+application; a thread's own may be 64 KiB), one such call at a time;
+from main, directly. Every call into Boot Services, Runtime Services
+or a protocol from code that may run on a thread goes through it.
 
 ## Source
 

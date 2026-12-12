@@ -33,18 +33,18 @@ The family exists only when compiling for that OS. Generated areas hold constant
 | `in_h` | 121 | 0 |
 | `ioctls` | 106 | 0 |
 | `libc` | 0 | 9 |
-| `misc` | 434 | 0 |
+| `misc` | 436 | 0 |
 | `mman` | 65 | 0 |
 | `nr` | 7292 | 0 |
 | `ptrace` | 140 | 0 |
 | `sched` | 43 | 0 |
-| `shim` | 35 | 0 |
+| `shim` | 59 | 0 |
 | `sigcontext` | 40 | 0 |
 | `socket` | 204 | 0 |
-| `sys` | 3 | 104 |
+| `sys` | 3 | 107 |
 | `tcp` | 82 | 0 |
 | `timex` | 41 | 0 |
-| `types` | 0 | 36 |
+| `types` | 0 | 37 |
 | `ucontext` | 59 | 0 |
 
 ## Contents
@@ -631,6 +631,29 @@ inline fn timerfd_settime(
 inline fn timerfd_gettime(fd: i32, curr_value: unsafe *KernelItimerspec) unsafe -> isize
 ```
 
+### `inotify_init1`
+
+```kairo
+inline fn inotify_init1(flags: i32) unsafe -> isize
+```
+
+`flags`: IN\_NONBLOCK, IN\_CLOEXEC.
+
+### `inotify_add_watch`
+
+```kairo
+inline fn inotify_add_watch(fd: i32, path: unsafe *const c_char, mask: u32) unsafe -> isize
+```
+
+The watch descriptor of `path`'s inode; the same descriptor when the
+inode has one in `fd` already.
+
+### `inotify_rm_watch`
+
+```kairo
+inline fn inotify_rm_watch(fd: i32, wd: i32) unsafe -> isize
+```
+
 ### `ppoll`
 
 ```kairo
@@ -1204,6 +1227,15 @@ type IoUringGeteventsArg = c::os::io_uring_getevents_arg
 
 `struct io_uring_getevents_arg`, io\_uring\_enter's argument under
 IORING\_ENTER\_EXT\_ARG.
+
+### `InotifyEventHead`
+
+```kairo
+type InotifyEventHead = c::os::inotify_event_head
+```
+
+The head of one inotify record: `wd`, `mask`, `cookie`, `len`; the
+name's `len` bytes follow it.
 
 ### `MMsgHdr`
 

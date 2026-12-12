@@ -12,7 +12,7 @@ The BIOS services a program with no OS calls, and the EFI 1.x names UEFI renamed
 A family module declares nothing: import a name from one of its areas.
 
 ```kairo
-import os::legacy::bda::Bda
+import os::legacy::ata::PRIMARY_IO
 ```
 
 The family exists only when compiling for that OS. Generated areas hold constants, which are listed in `Lib/os/legacy/api.txt` rather than here; hand-written areas are documented below.
@@ -21,13 +21,16 @@ The family exists only when compiling for that OS. Generated areas hold constant
 
 | Area | Constants | Functions and types |
 | --- | --- | --- |
+| `ata` | 52 | 0 |
 | `bda` | 10 | 2 |
+| `cmos` | 17 | 2 |
 | `efi_misc` | 23 | 14 |
 | `int10` | 23 | 5 |
-| `int13` | 35 | 11 |
+| `int13` | 35 | 15 |
 | `int15` | 26 | 8 |
 | `int16` | 16 | 3 |
 | `int1a` | 22 | 5 |
+| `serial` | 2 | 2 |
 | `shim` | 4 | 0 |
 | `vbe` | 38 | 6 |
 
@@ -35,13 +38,359 @@ The family exists only when compiling for that OS. Generated areas hold constant
 
 | Name | Summary |
 | --- | --- |
+| [`ata`](#ata) |  |
 | [`bda`](#bda) |  |
+| [`cmos`](#cmos) |  |
 | [`int10`](#int10) |  |
 | [`int13`](#int13) |  |
 | [`int15`](#int15) |  |
 | [`int16`](#int16) |  |
 | [`int1a`](#int1a) |  |
+| [`serial`](#serial) |  |
 | [`vbe`](#vbe) |  |
+
+## `ata`
+
+### `PRIMARY_IO`
+
+```kairo
+eval PRIMARY_IO: u16
+```
+
+The command block (I/O base) and control block of each channel.
+
+### `PRIMARY_CONTROL`
+
+```kairo
+eval PRIMARY_CONTROL: u16
+```
+
+### `SECONDARY_IO`
+
+```kairo
+eval SECONDARY_IO: u16
+```
+
+### `SECONDARY_CONTROL`
+
+```kairo
+eval SECONDARY_CONTROL: u16
+```
+
+### `REG_DATA`
+
+```kairo
+eval REG_DATA: u16
+```
+
+Register offsets from a channel's I/O base.
+
+### `REG_ERROR`
+
+```kairo
+eval REG_ERROR: u16
+```
+
+### `REG_FEATURES`
+
+```kairo
+eval REG_FEATURES: u16
+```
+
+### `REG_COUNT`
+
+```kairo
+eval REG_COUNT: u16
+```
+
+### `REG_LBA_LOW`
+
+```kairo
+eval REG_LBA_LOW: u16
+```
+
+### `REG_LBA_MID`
+
+```kairo
+eval REG_LBA_MID: u16
+```
+
+### `REG_LBA_HIGH`
+
+```kairo
+eval REG_LBA_HIGH: u16
+```
+
+### `REG_DRIVE`
+
+```kairo
+eval REG_DRIVE: u16
+```
+
+### `REG_STATUS`
+
+```kairo
+eval REG_STATUS: u16
+```
+
+### `REG_COMMAND`
+
+```kairo
+eval REG_COMMAND: u16
+```
+
+### `REG_ALT_STATUS`
+
+```kairo
+eval REG_ALT_STATUS: u16
+```
+
+The control block's one register: alternate status on read (does
+not clear an interrupt), device control on write.
+
+### `REG_CONTROL`
+
+```kairo
+eval REG_CONTROL: u16
+```
+
+### `CONTROL_NIEN`
+
+```kairo
+eval CONTROL_NIEN: u8
+```
+
+Device control bits.
+
+### `CONTROL_SRST`
+
+```kairo
+eval CONTROL_SRST: u8
+```
+
+### `CONTROL_HOB`
+
+```kairo
+eval CONTROL_HOB: u8
+```
+
+### `DRIVE_MASTER`
+
+```kairo
+eval DRIVE_MASTER: u8
+```
+
+Drive/head register: master or slave, with LBA addressing; bits 0-3
+carry LBA bits 24-27 in an LBA28 command.
+
+### `DRIVE_SLAVE`
+
+```kairo
+eval DRIVE_SLAVE: u8
+```
+
+### `SELECT_MASTER`
+
+```kairo
+eval SELECT_MASTER: u8
+```
+
+The select values IDENTIFY uses (no LBA bit).
+
+### `SELECT_SLAVE`
+
+```kairo
+eval SELECT_SLAVE: u8
+```
+
+### `STATUS_ERR`
+
+```kairo
+eval STATUS_ERR: u8
+```
+
+Status bits.
+
+### `STATUS_DRQ`
+
+```kairo
+eval STATUS_DRQ: u8
+```
+
+### `STATUS_SRV`
+
+```kairo
+eval STATUS_SRV: u8
+```
+
+### `STATUS_DF`
+
+```kairo
+eval STATUS_DF: u8
+```
+
+### `STATUS_RDY`
+
+```kairo
+eval STATUS_RDY: u8
+```
+
+### `STATUS_BSY`
+
+```kairo
+eval STATUS_BSY: u8
+```
+
+### `STATUS_FLOATING`
+
+```kairo
+eval STATUS_FLOATING: u8
+```
+
+What a channel with no drive reads: the bus floats high.
+
+### `ERROR_AMNF`
+
+```kairo
+eval ERROR_AMNF: u8
+```
+
+Error register bits.
+
+### `ERROR_ABRT`
+
+```kairo
+eval ERROR_ABRT: u8
+```
+
+### `ERROR_IDNF`
+
+```kairo
+eval ERROR_IDNF: u8
+```
+
+### `ERROR_UNC`
+
+```kairo
+eval ERROR_UNC: u8
+```
+
+### `ERROR_BBK`
+
+```kairo
+eval ERROR_BBK: u8
+```
+
+### `CMD_READ_SECTORS`
+
+```kairo
+eval CMD_READ_SECTORS: u8
+```
+
+Commands.
+
+### `CMD_READ_SECTORS_EXT`
+
+```kairo
+eval CMD_READ_SECTORS_EXT: u8
+```
+
+### `CMD_WRITE_SECTORS`
+
+```kairo
+eval CMD_WRITE_SECTORS: u8
+```
+
+### `CMD_WRITE_SECTORS_EXT`
+
+```kairo
+eval CMD_WRITE_SECTORS_EXT: u8
+```
+
+### `CMD_CACHE_FLUSH`
+
+```kairo
+eval CMD_CACHE_FLUSH: u8
+```
+
+### `CMD_CACHE_FLUSH_EXT`
+
+```kairo
+eval CMD_CACHE_FLUSH_EXT: u8
+```
+
+### `CMD_IDENTIFY`
+
+```kairo
+eval CMD_IDENTIFY: u8
+```
+
+### `SIGNATURE_ATAPI`
+
+```kairo
+eval SIGNATURE_ATAPI: u16
+```
+
+The LBA mid/high pair a packet (ATAPI) device leaves after a refused
+IDENTIFY, and a SATA one in legacy emulation: not an ATA disk.
+
+### `SIGNATURE_SATA`
+
+```kairo
+eval SIGNATURE_SATA: u16
+```
+
+### `ID_LBA28_SECTORS`
+
+```kairo
+eval ID_LBA28_SECTORS: usize
+```
+
+IDENTIFY's 256 words: the ones a PIO driver reads.
+
+### `ID_COMMAND_SETS`
+
+```kairo
+eval ID_COMMAND_SETS: usize
+```
+
+### `ID_LBA48_SECTORS`
+
+```kairo
+eval ID_LBA48_SECTORS: usize
+```
+
+### `ID_SECTOR_SIZE`
+
+```kairo
+eval ID_SECTOR_SIZE: usize
+```
+
+### `ID_LOGICAL_SIZE`
+
+```kairo
+eval ID_LOGICAL_SIZE: usize
+```
+
+### `ID_LBA48_BIT`
+
+```kairo
+eval ID_LBA48_BIT: u16
+```
+
+### `ID_LARGE_SECTORS`
+
+```kairo
+eval ID_LARGE_SECTORS: u16
+```
+
+### `SECTOR_WORDS`
+
+```kairo
+eval SECTOR_WORDS: usize
+```
+
+Words in a 512-byte sector.
 
 ## `bda`
 
@@ -126,6 +475,141 @@ inline fn get() unsafe -> unsafe *Bda
 ```
 
 The area itself.
+
+## `cmos`
+
+### `INDEX_PORT`
+
+```kairo
+eval INDEX_PORT: u16
+```
+
+### `DATA_PORT`
+
+```kairo
+eval DATA_PORT: u16
+```
+
+### `NMI_DISABLE`
+
+```kairo
+eval NMI_DISABLE: u8
+```
+
+Bit 7 of the index port masks NMI; it is kept set while a register is
+selected, so an NMI cannot land between the two port accesses.
+
+### `REG_SECONDS`
+
+```kairo
+eval REG_SECONDS: u8
+```
+
+The clock's registers.
+
+### `REG_MINUTES`
+
+```kairo
+eval REG_MINUTES: u8
+```
+
+### `REG_HOURS`
+
+```kairo
+eval REG_HOURS: u8
+```
+
+### `REG_WEEKDAY`
+
+```kairo
+eval REG_WEEKDAY: u8
+```
+
+### `REG_DAY`
+
+```kairo
+eval REG_DAY: u8
+```
+
+### `REG_MONTH`
+
+```kairo
+eval REG_MONTH: u8
+```
+
+### `REG_YEAR`
+
+```kairo
+eval REG_YEAR: u8
+```
+
+### `REG_CENTURY`
+
+```kairo
+eval REG_CENTURY: u8
+```
+
+Where most BIOSes keep the century (the one ACPI's FADT names on
+QEMU and most boards); a board without one reads anything there.
+
+### `REG_STATUS_A`
+
+```kairo
+eval REG_STATUS_A: u8
+```
+
+### `REG_STATUS_B`
+
+```kairo
+eval REG_STATUS_B: u8
+```
+
+### `STATUS_A_UPDATING`
+
+```kairo
+eval STATUS_A_UPDATING: u8
+```
+
+Status A bit 7: an update is under way and the time registers may be
+half-written.
+
+### `STATUS_B_24HOUR`
+
+```kairo
+eval STATUS_B_24HOUR: u8
+```
+
+Status B bit 1: the hour is 24-hour; else bit 7 of the hour is PM.
+
+### `STATUS_B_BINARY`
+
+```kairo
+eval STATUS_B_BINARY: u8
+```
+
+Status B bit 2: the values are binary; else BCD.
+
+### `HOUR_PM`
+
+```kairo
+eval HOUR_PM: u8
+```
+
+### `read`
+
+```kairo
+fn read(reg: u8) -> u8
+```
+
+CMOS register `reg`.
+
+### `write`
+
+```kairo
+fn write(reg: u8, value: u8)
+```
+
+Writes `value` to CMOS register `reg`.
 
 ## `int10`
 
@@ -561,8 +1045,20 @@ DriveParameters::bytes\_per\_sector says otherwise.
 inline fn boot_drive() unsafe -> u8
 ```
 
-The drive the BIOS booted from. Only in a boot-sector image, whose
-start code keeps it.
+The drive the machine booted from, a drive number as above: DL at
+the entry of 16-bit code, or a Multiboot loader's boot device, kept by
+the start code. 0xFF when nothing said.
+
+### `boot_partition`
+
+```kairo
+inline fn boot_partition() unsafe -> u8
+```
+
+The partition on `boot_drive` the machine booted from, numbered from 0
+(the primary entries, then the logical ones from 4), as a Multiboot
+loader gives it. 0xFF when nothing said: 16-bit code learns the drive
+alone.
 
 ### `chain`
 
@@ -570,8 +1066,18 @@ start code keeps it.
 inline fn chain(address: usize, drive: u8) unsafe -> !
 ```
 
-Jumps to code loaded at `address`, with `drive` in DL as the BIOS
-leaves it for a boot sector: the hand-over to a next stage.
+Jumps to code loaded at `address` (below 64 KiB), at 0:address
+with `drive` in DL as the BIOS leaves it for a boot sector: the
+hand-over to a next stage.
+
+### `reachable`
+
+```kairo
+inline fn reachable(buf: unsafe *const void, size: usize) unsafe -> bool
+```
+
+Whether `size` bytes at `buf` make a buffer the calls here take:
+it ends in the first MiB, within one segment.
 
 ### `reset`
 
@@ -584,6 +1090,7 @@ Resets the drive's controller (AH=00h). Returns the status.
 ### `read_chs`
 
 ```kairo
+@always_inline
 inline fn read_chs(
     drive: u8,
     cylinder: u16,
@@ -608,19 +1115,52 @@ Whether the drive has the extended (LBA) calls (AH=41h).
 ### `packet`
 
 ```kairo
+@always_inline
 inline fn packet(lba: u64, count: u16, buf: unsafe *void) unsafe -> DiskAddressPacket
 ```
 
-Fills a packet for `count` sectors at `lba` into `buf`.
+Fills a packet for `count` sectors at `lba` into `buf`. A buffer
+past the first MiB (see the top) gives a packet of size 0, which
+read\_ext and write\_ext refuse.
 
 ### `read_ext`
 
 ```kairo
+@always_inline
 inline fn read_ext(drive: u8, dap: unsafe *DiskAddressPacket) unsafe -> u8
 ```
 
 Reads what `dap` describes (AH=42h). The BIOS writes the number of
-sectors it transferred back into the packet.
+sectors it transferred back into the packet. STATUS\_INVALID\_COMMAND
+for a packet of size 0 or one past 64 KiB.
+
+### `write_ext`
+
+```kairo
+@always_inline
+inline fn write_ext(drive: u8, dap: unsafe *DiskAddressPacket) unsafe -> u8
+```
+
+Writes what `dap` describes (AH=43h, AL=0: no verify). The BIOS
+writes the number of sectors it transferred back into the packet.
+Refuses what read\_ext refuses.
+
+### `write_chs`
+
+```kairo
+@always_inline
+inline fn write_chs(
+    drive: u8,
+    cylinder: u16,
+    head: u8,
+    sector: u8,
+    count: u8,
+    buf: unsafe *void
+) unsafe -> u8
+```
+
+Writes `count` sectors from `buf` at cylinder/head/sector
+(AH=03h), with read\_chs's limits.
 
 ### `parameters`
 
@@ -638,7 +1178,8 @@ CX in the low word (cylinder and sector limits), DX in the high
 inline fn ext_parameters(drive: u8, out: unsafe *DriveParameters) unsafe -> u8
 ```
 
-Fills `out` (AH=48h). Sets its size field first. Returns the status.
+Fills `out` (AH=48h). Sets its size field first. Returns the
+status, STATUS\_INVALID\_COMMAND for an `out` past 64 KiB.
 
 ## `int15`
 
@@ -1198,6 +1739,43 @@ inline fn pci_read_config(bus: u8, devfn: u8, offset: u16) unsafe -> u32
 A configuration dword of bus/device/function at `offset`
 (AX=B10Ah). `devfn` is device &lt;&lt; 3 | function. 0xFFFFFFFF on
 failure, which is also what an absent device reads as.
+
+## `serial`
+
+### `COM1`
+
+```kairo
+eval COM1: u16
+```
+
+COM1's I/O base.
+
+### `LSR_DATA_READY`
+
+```kairo
+eval LSR_DATA_READY: u8
+```
+
+The line status register's bit for a received byte waiting.
+
+### `say`
+
+```kairo
+inline fn say(msg: unsafe *const u8, size: usize) unsafe
+```
+
+Writes the `size` bytes at `msg` to COM1 and to port 0xE9 (QEMU's
+-debugcon), "\n" as "\r\n": the runtime's console. Its first call
+sets COM1 up (115200 baud, 8N1, FIFO on).
+
+### `read_byte`
+
+```kairo
+fn read_byte() -> u8?
+```
+
+The byte COM1 has received, or null when none waits. A machine with
+no COM1 reads 0xFF from every register: that is no byte either.
 
 ## `vbe`
 

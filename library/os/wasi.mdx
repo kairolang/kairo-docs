@@ -21,8 +21,21 @@ The family exists only when compiling for that OS. Generated areas hold constant
 
 | Area | Constants | Functions and types |
 | --- | --- | --- |
-| `api` | 0 | 17 |
+| `api` | 0 | 19 |
+| `errno_values` | 78 | 0 |
+| `libc` | 0 | 48 |
+| `misc` | 162 | 0 |
+| `tcp` | 78 | 0 |
+| `types` | 0 | 13 |
 | `wasip1` | 154 | 0 |
+
+## Contents
+
+| Name | Summary |
+| --- | --- |
+| [`api`](#api) |  |
+| [`libc`](#libc) |  |
+| [`types`](#types) |  |
 
 ## `api`
 
@@ -125,6 +138,20 @@ inline fn poll_oneoff(
 ) unsafe -> u16
 ```
 
+### `err`
+
+```kairo
+inline fn err() -> i32
+```
+
+errno of the calling thread, which wasi-libc's calls set. Its values are the WASI errno codes.
+
+### `set_err`
+
+```kairo
+inline fn set_err(e: i32)
+```
+
 ### `proc_exit`
 
 ```kairo
@@ -154,6 +181,480 @@ inline fn environ_get(environ: unsafe *unsafe *u8, environ_buf: unsafe *u8) unsa
 ```kairo
 inline fn environ_sizes_get(count: unsafe *u32, buf_size: unsafe *u32) unsafe -> u16
 ```
+
+## `libc`
+
+### `err`
+
+```kairo
+inline fn err() -> i32
+```
+
+errno of the calling thread, as os::wasi::api has it.
+
+### `set_err`
+
+```kairo
+inline fn set_err(e: i32)
+```
+
+### `openat`
+
+```kairo
+inline fn openat(dirfd: i32, path: unsafe *const c_char, flags: i32, mode: ModeT) unsafe -> i32
+```
+
+### `read`
+
+```kairo
+inline fn read(fd: i32, buf: unsafe *void, len: usize) unsafe -> isize
+```
+
+### `write`
+
+```kairo
+inline fn write(fd: i32, buf: unsafe *const void, len: usize) unsafe -> isize
+```
+
+### `close`
+
+```kairo
+inline fn close(fd: i32) -> i32
+```
+
+### `lseek`
+
+```kairo
+inline fn lseek(fd: i32, off: i64, whence: i32) -> i64
+```
+
+### `fsync`
+
+```kairo
+inline fn fsync(fd: i32) -> i32
+```
+
+### `fdatasync`
+
+```kairo
+inline fn fdatasync(fd: i32) -> i32
+```
+
+### `ftruncate`
+
+```kairo
+inline fn ftruncate(fd: i32, len: i64) -> i32
+```
+
+### `fstat`
+
+```kairo
+inline fn fstat(fd: i32, st: unsafe *Stat) unsafe -> i32
+```
+
+### `fstatat`
+
+```kairo
+inline fn fstatat(
+    dirfd: i32,
+    path: unsafe *const c_char,
+    st: unsafe *Stat,
+    flags: i32
+) unsafe -> i32
+```
+
+### `faccessat`
+
+```kairo
+inline fn faccessat(dirfd: i32, path: unsafe *const c_char, mode: i32, flags: i32) unsafe -> i32
+```
+
+### `mkdirat`
+
+```kairo
+inline fn mkdirat(dirfd: i32, path: unsafe *const c_char, mode: ModeT) unsafe -> i32
+```
+
+### `unlinkat`
+
+```kairo
+inline fn unlinkat(dirfd: i32, path: unsafe *const c_char, flags: i32) unsafe -> i32
+```
+
+### `renameat`
+
+```kairo
+inline fn renameat(
+    from_dir: i32,
+    from: unsafe *const c_char,
+    to_dir: i32,
+    to: unsafe *const c_char
+) unsafe -> i32
+```
+
+### `linkat`
+
+```kairo
+inline fn linkat(
+    from_dir: i32,
+    from: unsafe *const c_char,
+    to_dir: i32,
+    to: unsafe *const c_char,
+    flags: i32
+) unsafe -> i32
+```
+
+### `symlinkat`
+
+```kairo
+inline fn symlinkat(
+    target: unsafe *const c_char,
+    dirfd: i32,
+    link: unsafe *const c_char
+) unsafe -> i32
+```
+
+### `readlinkat`
+
+```kairo
+inline fn readlinkat(
+    dirfd: i32,
+    path: unsafe *const c_char,
+    buf: unsafe *c_char,
+    len: usize
+) unsafe -> isize
+```
+
+### `timespec_set`
+
+```kairo
+inline fn timespec_set(t: unsafe *Timespec, sec: i64, nsec: i64) unsafe -> bool
+```
+
+Sets `t` to `sec` seconds and `nsec` nanoseconds; false when `sec`
+does not fit time\_t.
+
+### `futimens`
+
+```kairo
+inline fn futimens(fd: i32, times: unsafe *const Timespec) unsafe -> i32
+```
+
+utimensat of the open file `fd`: `times` is two timespecs, access then
+modification, with UTIME\_OMIT in tv\_nsec leaving one as it is.
+
+### `getcwd`
+
+```kairo
+inline fn getcwd(buf: unsafe *c_char, len: usize) unsafe -> unsafe *c_char
+```
+
+### `chdir`
+
+```kairo
+inline fn chdir(path: unsafe *const c_char) unsafe -> i32
+```
+
+### `realpath`
+
+```kairo
+inline fn realpath(path: unsafe *const c_char, resolved: unsafe *c_char) unsafe -> unsafe *c_char
+```
+
+### `fdopendir`
+
+```kairo
+inline fn fdopendir(fd: i32) unsafe -> unsafe *Dir
+```
+
+The directory stream of the open directory `fd`, which it then owns.
+
+### `readdir`
+
+```kairo
+inline fn readdir(dir: unsafe *Dir) unsafe -> unsafe *Dirent
+```
+
+The next entry, or null at the end (errno unchanged) or on error.
+
+### `closedir`
+
+```kairo
+inline fn closedir(dir: unsafe *Dir) unsafe -> i32
+```
+
+### `isatty`
+
+```kairo
+inline fn isatty(fd: i32) -> i32
+```
+
+1 when `fd` is a terminal, else 0 with errno ENOTTY.
+
+### `fcntl`
+
+```kairo
+inline fn fcntl(fd: i32, cmd: i32, arg: i32) -> i32
+```
+
+### `pread`
+
+```kairo
+inline fn pread(fd: i32, buf: unsafe *void, len: usize, off: i64) unsafe -> isize
+```
+
+### `pwrite`
+
+```kairo
+inline fn pwrite(fd: i32, buf: unsafe *const void, len: usize, off: i64) unsafe -> isize
+```
+
+### `readv`
+
+```kairo
+inline fn readv(fd: i32, iov: unsafe *const IoVec, count: i32) unsafe -> isize
+```
+
+### `writev`
+
+```kairo
+inline fn writev(fd: i32, iov: unsafe *const IoVec, count: i32) unsafe -> isize
+```
+
+### `poll`
+
+```kairo
+inline fn poll(fds: unsafe *PollFd, count: NfdsT, timeout_ms: i32) unsafe -> i32
+```
+
+### `socket`
+
+```kairo
+inline fn socket(domain: i32, kind: i32, protocol: i32) -> i32
+```
+
+### `bind`
+
+```kairo
+inline fn bind(fd: i32, addr: unsafe *const SockAddr, len: SockLen) unsafe -> i32
+```
+
+### `listen`
+
+```kairo
+inline fn listen(fd: i32, backlog: i32) -> i32
+```
+
+### `accept4`
+
+```kairo
+inline fn accept4(fd: i32, addr: unsafe *SockAddr, len: unsafe *SockLen, flags: i32) unsafe -> i32
+```
+
+`addr` and `len` may both be null. `flags`: SOCK\_NONBLOCK.
+
+### `connect`
+
+```kairo
+inline fn connect(fd: i32, addr: unsafe *const SockAddr, len: SockLen) unsafe -> i32
+```
+
+### `getsockname`
+
+```kairo
+inline fn getsockname(fd: i32, addr: unsafe *SockAddr, len: unsafe *SockLen) unsafe -> i32
+```
+
+### `getpeername`
+
+```kairo
+inline fn getpeername(fd: i32, addr: unsafe *SockAddr, len: unsafe *SockLen) unsafe -> i32
+```
+
+### `sendto`
+
+```kairo
+inline fn sendto(
+    fd: i32,
+    buf: unsafe *const void,
+    len: usize,
+    flags: i32,
+    addr: unsafe *const SockAddr,
+    addrlen: SockLen
+) unsafe -> isize
+```
+
+`flags`: MSG\_DONTWAIT on any socket; MSG\_NOSIGNAL on a TCP one only
+(UDP refuses it, and no WASI program gets SIGPIPE).
+
+### `recvfrom`
+
+```kairo
+inline fn recvfrom(
+    fd: i32,
+    buf: unsafe *void,
+    len: usize,
+    flags: i32,
+    addr: unsafe *SockAddr,
+    addrlen: unsafe *SockLen
+) unsafe -> isize
+```
+
+### `shutdown`
+
+```kairo
+inline fn shutdown(fd: i32, how: i32) -> i32
+```
+
+### `setsockopt`
+
+```kairo
+inline fn setsockopt(
+    fd: i32,
+    level: i32,
+    name: i32,
+    value: unsafe *const void,
+    len: SockLen
+) unsafe -> i32
+```
+
+### `getsockopt`
+
+```kairo
+inline fn getsockopt(
+    fd: i32,
+    level: i32,
+    name: i32,
+    value: unsafe *void,
+    len: unsafe *SockLen
+) unsafe -> i32
+```
+
+### `getaddrinfo`
+
+```kairo
+inline fn getaddrinfo(
+    node: unsafe *const c_char,
+    service: unsafe *const c_char,
+    hints: unsafe *const AddrInfo,
+    res: unsafe *unsafe *AddrInfo
+) unsafe -> i32
+```
+
+Free `*res` with `freeaddrinfo`. The result is an EAI\_\* code, 0 on
+success; EAI\_SYSTEM means errno has the cause.
+
+### `freeaddrinfo`
+
+```kairo
+inline fn freeaddrinfo(res: unsafe *AddrInfo) unsafe
+```
+
+## `types`
+
+### `ModeT`
+
+```kairo
+type ModeT = c::os::mode_t_alias
+```
+
+`mode_t`.
+
+### `Stat`
+
+```kairo
+type Stat = c::os::stat_t
+```
+
+`struct stat`. WASI keeps no permission bits: `st_mode` holds the file type only.
+
+### `Timespec`
+
+```kairo
+type Timespec = c::os::timespec_s
+```
+
+`struct timespec`.
+
+### `Dir`
+
+```kairo
+type Dir = c::os::DIR_alias
+```
+
+`DIR`, the directory stream of fdopendir and readdir.
+
+### `Dirent`
+
+```kairo
+type Dirent = c::os::dirent_s
+```
+
+`struct dirent`, as readdir returns it.
+
+### `SockLen`
+
+```kairo
+type SockLen = c::os::socklen_t_alias
+```
+
+`socklen_t`.
+
+### `NfdsT`
+
+```kairo
+type NfdsT = c::os::nfds_t_alias
+```
+
+`nfds_t`.
+
+### `PollFd`
+
+```kairo
+type PollFd = c::os::pollfd_s
+```
+
+`struct pollfd`.
+
+### `IoVec`
+
+```kairo
+type IoVec = c::os::iovec_s
+```
+
+`struct iovec`, for readv and writev (os::wasi::api::IoVec is fd\_read's).
+
+### `Timeval`
+
+```kairo
+type Timeval = c::os::timeval_s
+```
+
+`struct timeval`.
+
+### `SockAddr`
+
+```kairo
+type SockAddr = c::os::sockaddr_s
+```
+
+`struct sockaddr`: aligned to 16 bytes on WASI, so a sockaddr\_in6 is 32.
+
+### `SockAddrStorage`
+
+```kairo
+type SockAddrStorage = c::os::sockaddr_storage_s
+```
+
+`struct sockaddr_storage`.
+
+### `AddrInfo`
+
+```kairo
+type AddrInfo = c::os::addrinfo_s
+```
+
+`struct addrinfo`.
 
 ## Source
 
