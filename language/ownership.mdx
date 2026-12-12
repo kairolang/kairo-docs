@@ -8,7 +8,7 @@ description: Transfer semantics, pointer aliasing, closure captures, and destruc
 # Ownership
 
 > [!WARNING]
-> The ownership model is enforced by [Tether](/docs/language/tether/), which is not yet implemented. Tether development begins at **Stage 2** of the compiler roadmap. This page describes the intended design. See [Tether](/docs/language/tether/) for the implementation timeline.
+> Use after move is already an error (SC052E): see [Moves](/docs/language/moves/). The pointer-aliasing half of the ownership model is enforced by [Tether](/docs/language/tether/), which is not yet implemented. Tether development begins at **Stage 2** of the compiler roadmap, and this page describes that design. See [Tether](/docs/language/tether/) for the implementation timeline.
 
 Kairo's ownership model governs how values are created, transferred, borrowed, and destroyed. It works in conjunction with [Tether](/docs/language/tether/) to provide memory safety without lifetime annotations and without a separate reference type.
 

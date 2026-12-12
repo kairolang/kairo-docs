@@ -30,11 +30,12 @@ Kairo is a systems language. You can manage memory directly, control struct layo
 
 Traditional systems languages also assume you want to do all of this by hand. Kairo doesn't. The compiler provides:
 
-- Ownership tracking and automatic smart pointer promotion
+- Move checking: use after move is an error
 - Null safety with compile-time null checks on safe pointers
 - Panic propagation analysis with exhaustive catch verification
 - Structural interface validation without explicit registration
-- Full-program lifetime analysis with no annotations required
+
+Smart pointer promotion and full-program lifetime analysis with no annotations belong to [Tether](/docs/language/tether/), which %RELEASE% does not implement.
 
 You can override or opt out of any of these when you need to.
 

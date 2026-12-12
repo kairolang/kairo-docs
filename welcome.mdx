@@ -36,7 +36,7 @@ fn main() {
 
 ## Why Kairo
 
-**Full control, less friction.** Kairo gives you manual memory management, raw pointer access, struct layout control, and zero-cost abstractions, with a compiler that tracks lifetimes, promotes smart pointers, and catches null dereferences at compile time. You opt into safety by default and opt out explicitly when you need to.
+**Full control, less friction.** Kairo gives you manual memory management, raw pointer access, struct layout control, and zero-cost abstractions, with a compiler that checks moves and catches null dereferences at compile time. Lifetime tracking and smart pointer promotion belong to [Tether](/docs/language/tether/), which %RELEASE% does not implement. You opt into safety by default and opt out explicitly when you need to.
 
 **C++ interop that works both ways.** `ffi "c++"` imports C++ headers and makes every declaration available as a native Kairo symbol. The `kcc` driver lets C++ code `#include "file.k"` with no code generation step. Templates, concepts, classes, and smart pointers cross the boundary cleanly.
 
