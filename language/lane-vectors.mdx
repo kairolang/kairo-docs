@@ -346,6 +346,7 @@ Argument passing for a 256-bit or 512-bit vector depends on the CPU features of 
 - Between two functions of one file, a 256- or 512-bit vector, or a record or mask that holds one, passes by value only when both are built with the same features (error SC001E at the call). With a different `@target` on the two, pass a pointer.
 - A function other files can call, that is not `inline` or generic, takes or returns such a vector by value only when the file's CPU level has the feature the width needs (`avx` for 256 bits, `avx512f` for 512 bits on x86-64). Otherwise mark it `priv`, `inline` or pass a pointer. The same rule applies to a call of an imported C or C++ function that takes one, and to an `@export` function.
 - A function value (a function pointer or a closure) of a type that passes such a vector follows the same rule.
+- An `inline` or generic function that takes such a vector by value can be called from a `@target` function whose features differ: the call adapts and inlines into the caller.
 - Where the compile disables the vector registers (`--kernel-mode` on x86-64), passing a vector by value is an error, and everything else still compiles.
 
 With no `--mcpu` the build's CPU level is the host's, so a signature that compiles on an AVX2 machine is an error in a baseline build (`--mcpu=baseline`). The 128-bit widths and every target whose by-value form does not depend on features (AArch64, RISC-V and most others) have no restriction.
@@ -357,7 +358,7 @@ error [SC001E]: 'exported' is visible outside this file and takes '__builtin_f32
 
 On x86-64 macOS and on s390x the alignment of a wide vector itself depends on the file's features, so a type that holds one cannot be shared between two files built at different levels; that is a compile error where both levels are visible.
 
-A C or C++ caller of an exported function sees the target's own vector type in the header that `--emit-headers` writes, and a mask as a struct that holds the signed integer vector.
+A C or C++ caller of an exported function sees a GNU vector type in the header that `--emit-headers` writes (helper functions for lane operations are written only where an inline body needs them), and a mask as a struct that holds the signed integer vector.
 
 ---
 
@@ -369,7 +370,15 @@ A C or C++ caller of an exported function sees the target's own vector type in t
 
 ## Vector types imported from C
 
-A vector type that a C or C++ header declares (`__m128`, `float32x4_t`, `v2di`) is an opaque type in Kairo. It is passed to and returned from the functions of its header by value, but it has no operators, no element access and no splat in Kairo code, and it is not a lane vector: `__builtin_simd_is_vector` answers `false` for it. Conversions between an imported vector type and a lane vector are not available.
+A vector type that a C or C++ header declares as a GNU `vector_size` or `ext_vector_type` vector, or as a fixed NEON vector (`float32x4_t`), is a lane vector when its element type and count match one of the 30 shapes and its alignment is the lane type's own. `__m128` is `__builtin_f32x4`, `__m128d` is `__builtin_f64x2`, and `__m128i`, `__m256i` and `__m512i` are `__builtin_i64x2`, `__builtin_i64x4` and `__builtin_i64x8`. Such a value has every lane operator, lane access and splat, and `__builtin_simd_is_vector` answers `true` for it.
+
+A typedef that lowers the alignment (`__m128i_u`, `__m256_u`) is not the lane type: it stays an opaque type under its own name, and a value moves between it and the lane type with `__builtin_bitcast`. A pointer to a lane vector promises the lane type's alignment, so it does not convert to a pointer to the under-aligned type. Passing one to an unaligned-load intrinsic takes an explicit cast to the under-aligned type:
+
+```kairo
+var chunk: __m128i = _mm_loadu_si128(unsafe (p as *const __m128i_u))
+```
+
+Every other imported vector stays opaque: plain `char` or `bool` lanes, 128-bit and pointer elements, counts outside the table (`__m64`, three lanes) and the sizeless SVE types. An opaque vector is passed to and returned from the functions of its header by value and has no operators or element access; `__builtin_bitcast` converts between it and a lane vector of the same size. Two vector types never convert implicitly at an imported call: an `__builtin_u8x16` passed to an `__m128i` parameter is written `__builtin_bitcast<__builtin_i64x2, __builtin_u8x16>(a)`. An imported intrinsic keeps its instruction's behaviour, so a NEON float intrinsic on 32-bit ARM flushes subnormals as the instruction does.
 
 ---
 
