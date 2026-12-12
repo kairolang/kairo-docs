@@ -77,6 +77,7 @@ A UEFI target keeps the builtin library and the prelude: strings, vectors, maps,
 - On x86 a CPU fault (a divide error, an invalid opcode, a general protection fault, a page fault) does the same with its own message, `kairo: divide error (#DE)` for the first, or calls the program's `@signal_handler` when it has one, on a stack of its own.
 - Built with `--freestanding`, an application has no start code and no system table: on x86 a crash writes to the first serial port and the processor stops, and on other architectures the processor stops with no message. The program's own `memcpy`, `memmove`, `memset`, `memcmp`, `strlen` or `abort` replace the toolchain's.
 - The destructors of static data do not run when the image leaves.
+- `sys::signal` works: a program watches, raises and ignores signals through a stand-in pipe, and a POSIX default action ends through the crash path above. CPU faults still reach `@signal_handler` only.
 
 ## Leaving boot services
 
@@ -99,6 +100,14 @@ fn take_over() {
 It reads the memory map, calls `ExitBootServices` with the map's key (reading the map again when firmware changed it in between), and gives every `EfiConventionalMemory` range of the map to the heap, so allocation keeps working with all of the machine's free memory. The console and the boot services are gone after it; the runtime services stay. It returns `EFI_SUCCESS`, or firmware's error with boot services still running. A program that calls `ExitBootServices` by hand leaves the heap asking firmware for pages after firmware is gone.
 
 The standard library (`std`) is not available on these targets.
+
+## Threads
+
+On x86, threads run on every core. Before `ExitBootServices` the other cores are lent by the firmware's multiprocessor services; after it, and in an image with no firmware, they are started with an INIT and SIPI sequence. The boot core of an `x86_64` image is preempted by a timer. On `aarch64` and `riscv64`, threads run on the boot core only.
+
+## Time
+
+On `riscv64` the counter's rate comes from the firmware's device tree, the `timebase-frequency` of `/cpus`, so no calibration against a firmware stall is needed. [`os::arch::thread::set_counter_hz`](/docs/library/os/arch/#set_counter_hz) overrides the value.
 
 ## Random bytes
 
