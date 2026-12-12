@@ -391,6 +391,8 @@ When a type declares `op []=`, each use of `b[i]` calls the form that matches wh
 - **`var t = b[i..j]`** on a mutable `b` binds the place form, so `t` is a view you can write through. `const t = b[i..j]` binds the read form. If `t` is never written through, SC281W suggests `const`.
 - **Every other use reads** and calls `op []`.
 
+An explicit call is the operator itself: `b.op[](i)` is the `*T` the operator declares, binding it, dereferencing it or passing it compiles, and `b[i]` is the element.
+
 The forms do not stand in for each other. A read through a type that declares only `op []=` is SC279E.
 
 For one index type, the two forms describe one element: `op []` returns `*const T` (or a value) where `op []=` returns `*T`. `op []` beside an `op []=` cannot return `*T`, and `op []=` takes `self` and returns `*T` or a mutable view `[T;]` (SC280E).
@@ -418,7 +420,7 @@ C++ sees the forms as `__kairo_op_get` and `__kairo_op_set`, and the class gets 
 
 ## Unsafe operators
 
-An operator declared `unsafe` is never called by operator syntax, in any scope, and declaring one warns (SC001W). It is called through the explicit form: `unsafe a.op+(b)`, or `a.op+(b)` inside an unsafe context. Where a safe operator with the same parameters exists, `a + b` calls the safe one. See [Unsafe operators](/docs/language/unsafe/#unsafe-operators).
+An operator declared `unsafe` is never called by operator syntax, in any scope, and declaring one warns (SC001W). A subscript is the exception: `unsafe v[i]` calls an unsafe `op []` or `op []=`, and declaring one does not warn. It is called through the explicit form: `unsafe a.op+(b)`, or `a.op+(b)` inside an unsafe context. Where a safe operator with the same parameters exists, `a + b` calls the safe one. See [Unsafe operators](/docs/language/unsafe/#unsafe-operators).
 
 ## Finally Operator
 

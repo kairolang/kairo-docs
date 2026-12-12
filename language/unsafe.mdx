@@ -44,7 +44,7 @@ unsafe {
 
 ### `unsafe` as an expression
 
-In expression position, `unsafe` followed by an expression makes that expression an unsafe context, as an `unsafe` block does for its statements. Written directly before a call, `unsafe f(x)` also selects the unsafe overload of `f` ([Unsafe functions](#unsafe-functions)). It does not change the type of any argument.
+In expression position, `unsafe` followed by an expression makes that expression an unsafe context, as an `unsafe` block does for its statements. Written directly before a call or a subscript, `unsafe f(x)` or `unsafe v[i]` also selects the unsafe overload ([Unsafe functions](#unsafe-functions)). It does not change the type of any argument.
 
 The prefix binds like a unary operator. It covers one operand together with its calls, member accesses and indexing, so `unsafe f(x)` covers the call and its arguments. A cast or a binary operator needs parentheses, `unsafe (e)`:
 
@@ -220,9 +220,19 @@ This holds for free functions, for methods and for virtual methods; an override 
 
 Functions imported from C or C++ are never unsafe overloads: calling one needs no prefix ([When unsafe blocks are NOT required](#when-unsafe-blocks-are-not-required)).
 
+A subscript follows the same rule. `unsafe v[i]` selects the unsafe `op []`, and `unsafe v[i] = x` or `unsafe v[i] += x` the unsafe `op []=`. A type that declares both `op []` and `op []=` may declare an unsafe one of each. The prefix is written on the subscript itself: `(unsafe v[i]).f = x`, `(unsafe v[i]).m()`, `(unsafe v[i])++`. `unsafe (v[i])` selects nothing, and is not assignable.
+
+| Subscript | Only an unsafe form matches | A safe and an unsafe form match |
+|---|---|---|
+| `v[i]` outside an unsafe context | Error | The safe one |
+| `v[i]` inside an unsafe context | The unsafe one | The safe one, with a warning |
+| `unsafe v[i]` | The unsafe one | The unsafe one |
+
+When the place form of a split subscript exists only as an unsafe overload and the use is soft (`&v[i]`, a receiver, a store through a setter that has a safe read form), the error is SC001E with a note at the declaration and no fix-it, since the call may be a mistake. On a builtin array or through an unsafe pointer, `unsafe p[i] = x`, `unsafe p[i] += x` and `&unsafe p[i]` compile.
+
 ### Unsafe operators
 
-Operator syntax never calls an unsafe operator, in any scope: `a + b`, `unsafe { a + b }` and `unsafe (a + b)` select a safe `op +` or are an error (SC001E). An unsafe operator is called through its explicit form, `unsafe a.op+(b)`, or `a.op+(b)` inside an unsafe context. Declaring an unsafe operator warns (SC001W) that operator syntax does not reach it.
+Apart from a subscript ([Unsafe functions](#unsafe-functions)), operator syntax never calls an unsafe operator, in any scope: `a + b`, `unsafe { a + b }` and `unsafe (a + b)` select a safe `op +` or are an error (SC001E). An unsafe operator is called through its explicit form, `unsafe a.op+(b)`, or `a.op+(b)` inside an unsafe context. Declaring an unsafe operator warns (SC001W) that operator syntax does not reach it.
 
 ```kairo
 struct V { var x: i32 }
@@ -240,7 +250,7 @@ fn main() {
 ```
 
 > [!NOTE]
-> **Not yet:** a safe and an unsafe constructor with the same parameter types are one signature (R052E), as are a split subscript (`op []` beside `op []=`) and its unsafe twin, and two members of one type declared in different `extend` blocks. `unsafe v[i]` selects the safe `op []`, and `unsafe v[i] = x` is SC071E, since `unsafe e` is not a place.
+> **Not yet:** a safe and an unsafe constructor with the same parameter types are one signature (R052E), as are two members of one type declared in different `extend` blocks.
 
 ### Modifier restrictions
 
@@ -256,6 +266,8 @@ fn main() {
 | `unsafe` + `volatile` | Yes |
 
 See [Functions](/docs/language/functions-declarations/#modifier-compatibility) for the full modifier compatibility table.
+
+A call to a function built with CPU features the caller lacks (`@target`, `@set_file_target`) is allowed only inside `unsafe`: the programmer states that the CPU was checked. See [Target features](/docs/language/attributes-builtin/#target-and-set_file_target).
 
 ---
 
