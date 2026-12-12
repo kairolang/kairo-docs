@@ -43,7 +43,7 @@ Each function in these areas loads the registers for one service, raises the int
 The functions exist on the 32-bit targets and work only in real mode, so call them from `i686-unknown-none-code16` code. They rely on three conditions, all of which hold in a [boot-sector image](/docs/toolchain/bare-metal-x86/#boot-sector):
 
 - DS, ES and SS are 0. A service that takes a far pointer gets segment 0, so a buffer is named by its address.
-- Buffers lie below 64 KiB.
+- A buffer lies in the first MiB: a call that takes one refuses a buffer that reaches past it. A packet or parameter block the BIOS reads (a disk address packet, for one) lies below 64 KiB.
 - The code runs from memory it can write. The interrupt routine stores the interrupt number into its own instruction before each call.
 
 ## `int10`
@@ -78,7 +78,7 @@ fn main() -> i32 {
 }
 ```
 
-The second stage is a flat image, whose default base for 16-bit code is `0x7E00`. It has no size limit of its own:
+The second stage is a flat image, whose default base for 16-bit code is `0x7E00`. Its code is capped at 64 KiB; the link fails past it. A boot sector that loads a second stage past 64 KiB reads it in pieces, each into its own segment (`int13` function 42h with a disk address packet that names the segment):
 
 ```sh
 kairo stage1.k --target=i686-unknown-none-code16 --freestanding -Oz --image=boot-sector -o stage1.img
@@ -119,7 +119,7 @@ fn usable_ranges() -> u32 {
 
 An entry has `base`, `length`, `kind` (`E820_USABLE`, `E820_RESERVED`, `E820_ACPI_RECLAIMABLE`, `E820_ACPI_NVS`, `E820_UNUSABLE`) and `attributes`.
 
-The start code of a 16-bit program walks the same map once, before `main`, and gives the heap the usable memory between the end of the image and 64 KiB.
+The start code of a 16-bit program walks the same map once, before `main`, and gives the heap every usable region the map lists, reached through unreal mode. Some BIOS services leave unreal mode (the extended-memory copy of `int15`, for one), and each call here restores it before it returns.
 
 `ext_memory_kb` and `memory_e801` are the older memory-size calls. `a20_enable`, `a20_disable` and `a20_status` drive the A20 gate through the BIOS. `apm_power_off` turns the machine off through APM and returns only when the BIOS refuses.
 

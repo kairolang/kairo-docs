@@ -47,7 +47,7 @@ A bare-metal target sets its defaults from the triple:
 What a hosted program gets from its operating system, a bare-metal program gets from the toolchain, and it is written as on any other target: strings, vectors, maps, formatting and panics work without `--freestanding`. The standard library (`std`) is not available on these targets. The toolchain supplies:
 
 - Start code. An [image's](#images) own start code runs first. Then the toolchain's start code points the CPU fault vectors at the runtime, gives the heap its memory, runs the constructors of static data and calls `main`.
-- The heap. The global allocator is `StaticHeap`: a static buffer of 64 KiB (`-DKAIRO_STATIC_HEAP=<bytes>` changes it), plus the usable memory of the machine's memory map above the image. 32-bit code entered by a Multiboot or Multiboot2 loader takes the map the loader collected from the BIOS, and leaves the loader's own structures and modules alone. 16-bit code walks the BIOS's E820 map itself; it reaches the first 64 KiB only, so it has no static buffer, and its heap is what lies between the end of the image and 64 KiB. Code entered any other way has the static buffer alone.
+- The heap. The global allocator is `StaticHeap`: a static buffer of 64 KiB (`-DKAIRO_STATIC_HEAP=<bytes>` changes it), plus the usable memory of the machine's memory map above the image. 32-bit code entered by a Multiboot or Multiboot2 loader takes the map the loader collected from the BIOS, and leaves the loader's own structures and modules alone. 16-bit code walks the BIOS's E820 map itself and has no static buffer: its heap is every usable region of the map, up to 4 GiB, reached through unreal mode. Code entered any other way has the static buffer alone.
 - Crash output. A crash writes its message to the first serial port (COM1) and to port `0xE9` (QEMU's `-debugcon`, Bochs' port E9), which work in real and in protected mode, then masks interrupts and halts. A `@crash_handler` replaces this.
 - CPU faults. In 32-bit and 64-bit code a divide error (#DE), an invalid opcode (#UD), a general protection fault (#GP) or a page fault (#PF) ends the program the same way with a message of its own, `kairo: divide error (#DE)` for the first. A program with a `@signal_handler` gets the fault there instead, with the message and the signal number (8 for #DE, 4 for #UD, 11 for #GP and #PF); one with only a `@crash_handler` gets it there, with 128 plus the signal number as the exit code. The handler runs on a stack of its own, whatever the faulting code left in its stack pointer. 16-bit code leaves the BIOS's interrupt vectors alone.
 
@@ -55,7 +55,7 @@ What a hosted program gets from its operating system, a bare-metal program gets 
 
 The crash output above stays under `--freestanding`: a program that crashes (an `assert`, an index past the end, a division by zero) writes its message to COM1 and port `0xE9` and halts, unless it defines a `@crash_handler`, so it needs none. Only what the program uses is linked, so a boot sector that cannot crash holds none of it. CPU faults are not routed in `--freestanding` code, since no start code installs the vectors. A program may define its own `memcpy`, `memmove`, `memset`, `memcmp`, `strlen` or `abort`; the toolchain's are used only when it does not. `--no-oslib` takes the crash output away, and the program then needs a `@crash_handler` (SC392E).
 
-The `code16` target is the one that calls the BIOS. Its code runs in real mode and uses 32-bit registers and 32-bit stack slots, which is why it needs a 386. It addresses memory through DS, ES and SS as one flat space, so those three hold the same value, and everything it touches lies below 64 KiB.
+The `code16` target is the one that calls the BIOS. Its code runs in real mode and uses 32-bit registers and 32-bit stack slots, which is why it needs a 386. Its code has a segment of its own, at most 64 KiB (a link error past it). Statics and the stack stay in the first 64 KiB, addressed through DS, ES and SS as one flat space, so those three hold the same value; the heap lies above them and is reached through unreal mode, which the start code sets up and the BIOS calls restore.
 
 ## Random bytes
 
@@ -75,7 +75,7 @@ With no `--image`, the link writes an ELF executable. `--image=<kind>` writes wh
 
 ### Flat binary
 
-A flat image starts at its first byte: the first instruction is a jump to the entry, and whoever loads the image jumps to its base. `--image-base <address>` is where it is loaded. The default is `0x7E00` for 16-bit code, the sector after a boot sector, and `0x100000` otherwise. Zero-initialized statics are part of the file, as zeros. The entry runs on the caller's stack.
+A flat image starts at its first byte: the first instruction is a jump to the entry, and whoever loads the image jumps to its base. `--image-base <address>` is where it is loaded. The default is `0x7E00` for 16-bit code, the sector after a boot sector, and `0x100000` otherwise. The image starts with a jump over a four-byte size header, which a loader that reads the file in pieces uses to know how much to read. Zero-initialized statics are not in the file: the start code clears them. The start code sets up a stack of its own, at least 8 KiB, below the image base or `0x7C00`, whichever is lower, and calls the entry; when the entry returns, the machine halts.
 
 ### Boot sector
 
