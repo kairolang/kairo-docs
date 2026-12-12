@@ -151,6 +151,8 @@ var x: f80 = 1.0    // ok
 var y: f80 = 1.0    // error P003E: long double is binary128 here; use f128
 ```
 
+For several floats or integers handled at once with one instruction, see [Lane Vectors](/docs/language/lane-vectors/).
+
 ### Float methods
 
 Every float type has the same methods: `f16`, `bf16`, `f32`, `f64`, `f80` and `f128` (where the target has them), `f256` and `f512`. The one exception is `bf16` on WebAssembly, which has no methods yet. They are called on a value, a literal or a limit:
@@ -567,6 +569,7 @@ Suffixed literals (`42u8`) are typed at the literal and then participate in conv
 ## See also
 
 - [Collections](/docs/language/collections/)
+- [Lane Vectors](/docs/language/lane-vectors/)
 - [Conversion Lattice](/docs/language/conversion-lattice/)
 - [Casting](/docs/language/casting/)
 - [Implicit Conversions](/docs/language/casting-implicit/)
