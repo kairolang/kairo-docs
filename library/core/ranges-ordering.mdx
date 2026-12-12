@@ -16,6 +16,7 @@ Range types and the Ordering enum.
 | [`ByteRange`](#byterange) | A foreign string-like value: a pointer to its first char and a byte count. |
 | [`ElemRange`](#elemrange) | A foreign contiguous run of `T`: a pointer to the first element and a count. |
 | [`Range`](#range) | A bounded range: `a..b` (exclusive end) and `a..=b` (inclusive end). |
+| [`extend Range<T>`](#extend-ranget) |  |
 | [`RangeFrom`](#rangefrom) | A range with no end: `a..`, or `..` as `begin: 0` (a `RangeFrom<usize>`). |
 | [`RangeTo`](#rangeto) | A range with no start: `..b` or `..=b`. |
 
@@ -87,6 +88,22 @@ fn main() -> i32 {
     return sum - 6
 }
 ```
+
+## `extend Range<T>`
+
+```kairo
+extend <T impl Ord> Range<T>
+```
+
+### `Range<T>.op in`
+
+```kairo
+fn op in (const self, const x: T) -> bool
+```
+
+`x in a..b` and `x in a..=b`: `a <= x`, and `x < b` (`x <= b` when
+inclusive). Only compares, never steps, so `a..a` and a range with
+`b < a` hold nothing, `a..=a` holds `a`, and `T` needs no `++`.
 
 ## `RangeFrom`
 

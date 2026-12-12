@@ -13,6 +13,7 @@ Big numbers, byte and C character types, and the `^^` operator.
 
 | Name | Summary |
 | --- | --- |
+| [`Byte`](#byte) | The type the `byte` keyword names. |
 | [`__builtin_c_char`](#__builtin_c_char) | C and C++'s plain `char`, a character type distinct from `i8` and `u8`. |
 | [`__builtin_c_wchar`](#__builtin_c_wchar) | C++'s `wchar_t`, the `CWChar` lang item. |
 | [`__builtin_c_char16`](#__builtin_c_char16) | C++'s `char16_t`, the `CChar16` lang item. |
@@ -123,6 +124,21 @@ Big numbers, byte and C character types, and the `^^` operator.
 | [`sf_format`](#sf_format) | \|a\| as text into out[0..cap), rt/fmt.h's contract (the sign is the caller's): conv 'g' \| 'e' \| 'E'; prec &lt; 0 the shortest round-trip digits, else C's precision (digits after the point for 'e', significant digits for 'g'). |
 | [`sf_parse_bits`](#sf_parse_bits) | Parses p[0..n) (see sf\_parse) into \*out as an encoding of f. |
 | [`sf_format_bits`](#sf_format_bits) | sf\_format on an encoding. |
+
+## `Byte`
+
+```kairo
+@open
+enum Byte derives u8 { }
+```
+
+The type the `byte` keyword names.
+
+`@open`: a byte holds any of its 256 values and none of them is a variant. The compiler keeps
+its own `byte` rules; this enum gives the keyword its representation.
+
+\*\*Note:\*\* `&`, `|`, `^` and `~` on `byte` are built in. The shifts `<<` and `>>` are not
+defined on it.
 
 ## `__builtin_c_char`
 
@@ -543,7 +559,8 @@ fn fmt_put_(const self, b: *FmtBuf, spec: u64)
 ```
 
 Appends self to `b` as an f-string hole, honouring the sign bit of -0.0 and NaN: what
-`{x}` on an `f256` calls. Precision, width, fill and alignment come from `spec`;
+`{x}` on an `f256` lowers to (`x.fmt_put_(&buf, spec)`, a method on the value: a put on
+FmtBuf would have to name the type). Precision, width, fill and alignment come from `spec`;
 the `e` base selects exponent form, `E` with the upper flag. The shortest form has at
 most 73 significant digits; a precision gives at most 600.
 
@@ -1272,7 +1289,8 @@ fn fmt_put_(const self, b: *FmtBuf, spec: u64)
 ```
 
 Appends self to `b` as an f-string hole, honouring the sign bit of -0.0 and NaN: what
-`{x}` on an `f512` calls. Precision, width, fill and alignment come from `spec`;
+`{x}` on an `f512` lowers to (`x.fmt_put_(&buf, spec)`, a method on the value: a put on
+FmtBuf would have to name the type). Precision, width, fill and alignment come from `spec`;
 the `e` base selects exponent form, `E` with the upper flag. The shortest form has at
 most 149 significant digits; a precision gives at most 600.
 

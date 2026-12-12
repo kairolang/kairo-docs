@@ -14,7 +14,7 @@ by a program the process starts later.
 
 The module does not exist on every target. Using it where it is missing fails the build with the reason; the tiers are listed on the [sys index](/docs/library/sys/).
 
-- `wasip2`, `wasi`: its stand-in (a ring buffer between two handles) is not written yet.
+- `wasip2`, `wasi`: WASI has no call that makes a pipe, and sys has no stand-in for one there.
 
 ## Contents
 
