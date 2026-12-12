@@ -79,6 +79,7 @@ Compiler builtins (`__builtin_*`) and target information.
 | [`__builtin_constant_p`](#__builtin_constant_p) | Returns true when the optimizer can fold `v` to a compile-time constant at this call. |
 | [`__builtin_fn_speculatable`](#__builtin_fn_speculatable) | Returns true when `*f` is a `fn` value that says its function is speculatable: a call of it may be evaluated on arguments the program never passed it, provided every pointer reachable from those arguments is valid. |
 | [`__builtin_crash`](#__builtin_crash) | Writes `msg[0..len)` and a newline to stderr, then terminates the process with `exit_code` via `_Exit` (no atexit handlers, no destructors). |
+| [`__builtin_crash_abort`](#__builtin_crash_abort) | Writes `msg[0..len)` and a newline to stderr (nothing when `len` is 0), then aborts: the crash every member of the crash family ends in (`crash!`, `unwrap!` on null, a checked index). |
 | [`__builtin_signal`](#__builtin_signal) | Writes `msg[0..len)` and a newline to stderr, then raises `signal` at its default action. |
 | [`__builtin_abort`](#__builtin_abort) | Terminates the process abnormally. |
 | [`__builtin_atomic_load`](#__builtin_atomic_load) | Atomically reads `*ptr`. |
@@ -795,12 +796,32 @@ inline fn __builtin_crash(msg: *const u8, len: usize, exit_code: i32) -> !
 Writes `msg[0..len)` and a newline to stderr, then terminates the process with `exit_code` via
 `_Exit` (no atexit handlers, no destructors). Never returns.
 
+In a program with a `@crash_handler` the handler is called with the three arguments instead,
+and what is written and how the program ends are the handler's.
+
 \### Parameters
 - `exit_code`: The process exit status.
 
 **Safety**
 
 `msg` must be valid for reads of `len` bytes.
+
+## `__builtin_crash_abort`
+
+```kairo
+inline fn __builtin_crash_abort(msg: *const u8, len: usize) -> !
+```
+
+Writes `msg[0..len)` and a newline to stderr (nothing when `len` is 0), then aborts: the
+crash every member of the crash family ends in (`crash!`, `unwrap!` on null, a checked index).
+Never returns.
+
+In a program with a `@crash_handler` the handler is called instead, with 134 as the exit
+status, the status a shell shows for an abort.
+
+**Safety**
+
+`msg` must be valid for reads of `len` bytes (a null `msg` is an empty message).
 
 ## `__builtin_signal`
 
@@ -810,6 +831,9 @@ inline fn __builtin_signal(msg: *const u8, len: usize, signal: SIGNAL) -> !
 
 Writes `msg[0..len)` and a newline to stderr, then raises `signal` at its default action.
 Never returns.
+
+In a program with a `@signal_handler` the handler is called with the message and the signal
+number instead.
 
 **Safety**
 

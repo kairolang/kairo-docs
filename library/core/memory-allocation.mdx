@@ -24,8 +24,8 @@ Allocator interfaces, scopes and raw allocation.
 | [`align_up`](#align_up) | Rounds `v` up to the next multiple of `align`. |
 | [`dangling`](#dangling) | Returns a non-null, aligned pointer that owns nothing: what a zero-size request gets. |
 | [`realloc_by_copy`](#realloc_by_copy) | A `realloc` for an allocator with no faster path: allocates, copies, frees the old block. |
-| [`set_oom_handler`](#set_oom_handler) | Replaces what `create` does when the allocator returns `&null`. |
-| [`oom`](#oom) | Runs the OOM handler for a failed allocation of `size` bytes at `align`; never returns. |
+| [`set_oom_handler`](#set_oom_handler) | Replaces what `create` does when the allocator returns `&null` and the program's `@oom_handler`, if it has one, did not ask for another try. |
+| [`oom`](#oom) | Runs the out-of-memory path for a failed allocation of `size` bytes at `align`; never returns. |
 | [`ScopeFrame`](#scopeframe) | One active scope: the allocator's static functions as pointers, the range snapshot taken when it opened, and the bounding box of it and every scope below it. |
 | [`ScopeChunk`](#scopechunk) | SCOPE\_CHUNK frames, plus their ranges packed for the scan: lo[i + 1] and span[i + 1] = hi - lo for frames[i], so a hit is one subtract and one unsigned compare. |
 | [`__builtin_set_scoped_allocator`](#__builtin_set_scoped_allocator) | Opens a scoped allocator for the rest of the enclosing block: every allocation through the non-`_in` family (`create`, `alloc_raw`, containers), in this function and everything it calls on this thread, comes from `A` until the guard is destroyed. |
@@ -237,10 +237,13 @@ Returns `&null`, with the original block untouched, when the new allocation fail
 fn set_oom_handler(h: fn(usize, usize) -> !)
 ```
 
-Replaces what `create` does when the allocator returns `&null`.
+Replaces what `create` does when the allocator returns `&null` and the program's
+`@oom_handler`, if it has one, did not ask for another try.
 
 The handler never returns. The default writes `kairo: out of memory` to stderr and exits with
-code 134. The handler is process-wide, not per thread, and the call is not synchronized.
+code 134; on UEFI and on x86 with no operating system it writes to the firmware console or the
+serial port and halts, `--freestanding` included, and a program's own `@oom_handler` or
+`@crash_handler` replaces it. The handler is process-wide, not per thread, and the call is not synchronized.
 
 ## `oom`
 
@@ -248,7 +251,10 @@ code 134. The handler is process-wide, not per thread, and the call is not synch
 fn oom(size: usize, align: usize) -> !
 ```
 
-Runs the OOM handler for a failed allocation of `size` bytes at `align`; never returns.
+Runs the out-of-memory path for a failed allocation of `size` bytes at `align`; never
+returns. A caller that can allocate again uses `oom_retry`: here the program's `@oom_handler`
+runs and its answer is not read, since nothing is tried again, and the handler
+`set_oom_handler` installed follows.
 
 ## `ScopeFrame`
 
