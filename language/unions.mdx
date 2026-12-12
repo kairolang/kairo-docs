@@ -45,6 +45,8 @@ Reading a field other than the one last written is type punning the value you ge
 > [!CAUTION]
 > The compiler does not track which field was last written. Reading the wrong field is not a compile error it produces whatever bits happen to be in memory. This is the intended use case for unions, but it means correctness is entirely on the caller.
 
+A union declared with no initializer starts zeroed through its first field that can take a default; a first field that is an enum with payloads is skipped. A union with a field default starts from that field.
+
 ---
 
 ## Trivial Types Only
