@@ -109,6 +109,10 @@ On x86, threads run on every core. Before `ExitBootServices` the other cores are
 
 On `riscv64` the counter's rate comes from the firmware's device tree, the `timebase-frequency` of `/cpus`, so no calibration against a firmware stall is needed. [`os::arch::thread::set_counter_hz`](/docs/library/os/arch/#set_counter_hz) overrides the value.
 
+## Network
+
+`sys::net` runs over the firmware's network protocols (TCP, UDP, DNS and IP configuration, for IPv4 and IPv6) where the firmware provides them. The firmware's network drivers need a random-number source: under QEMU, give the machine a `virtio-rng` device. Naming the Unix socket family is a compile error on UEFI that states the reason.
+
 ## Random bytes
 
 On UEFI, `sys::rand` asks the firmware's `EFI_RNG_PROTOCOL` first and the CPU's RDSEED, RDRAND or RNDR when the firmware has none or boot services have ended. A CPU source is only as good as the CPU's microcode: RDRAND and RDSEED output can leak across cores on Intel parts affected by SRBDS (CrossTalk, CVE-2020-0543) unless the microcode update is loaded, which here is the firmware's job. Some AMD parts (family 15h and 16h after a resume, Zen 2 before its microcode fix) answer success with all ones. The CPU source is checked on first use and every word after it: a source that gives a constant, zero or all-ones word, or the same word twice in a row, makes the call raise `Unsupported` and never returns those bytes. A machine with neither source raises `Unsupported` too.
