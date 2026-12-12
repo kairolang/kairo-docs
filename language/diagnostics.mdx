@@ -938,6 +938,22 @@ Under `-fno-import-cycles` the same diagnostic is the error **R058E** (`...; imp
 
 **Fix:** move what both modules need into a third module that each imports.
 
+### R079W: a module named by its full path many times
+
+A full path reaches a module the file does not import: `std::io::println("hi")` needs no `import std::io`, and neither does `self::util::trim(s)` for the `util.k` beside the file ([Full paths without an import](/docs/language/imports/#full-paths-without-an-import)). Up to three uses of one module in a file are fine. The fourth is this warning, once per module, with a note at each earlier use.
+
+```kairo
+fn main() -> i32 {
+    std::io::println("a")
+    std::io::println("b")
+    std::io::println("c")
+    std::io::println("d")    // warning R079W: 'std::io' is named by its full path 4 times
+    return 0
+}
+```
+
+**Fix:** `import std::io` and write `io::println(...)`. The fix-it adds the import and shortens each use. It is not offered when the name the import would bind already names something in the file; a use where that name means something else keeps its full path.
+
 ---
 
 ## Access
@@ -1183,6 +1199,84 @@ class D derives Point { }    // error SC353E: a struct
 
 **Fix:** derive a class that is not `final`; conform to an interface with `impl`; hold a struct as a field.
 
+## Structs
+
+### S110E: a struct with a lifecycle of its own
+
+A struct is its fields: copy, move and destruction are memberwise and run no struct code. `@copy`, `@move` and `fn op finally` in the body of a struct or a union, inside a visibility group too, and `fn op finally` in an `extend` of a struct, are this error. A note says a class can declare them.
+
+```kairo
+struct D {
+    var x: i32
+    fn op finally(self) { }   // error S110E
+}
+```
+
+**Fix:** declare a `class`.
+
+### S111E, S112E, S113E: a struct that derives, is virtual or is final
+
+`derives` on a struct is S111E; `virtual` or `override` on a struct or union, or on one of its members, is S112E; `final` on one is S113E. A struct has no base, no virtual methods and nothing derived from it.
+
+```kairo
+virtual struct V { var x: i32 }   // error S112E
+final struct F { var x: i32 }     // error S113E
+```
+
+**Fix:** the fix-it removes `virtual` or `override`. Declare a `class` for a type that needs a base or virtual methods; embed a struct to reuse its fields.
+
+### S114W: `priv` or `prot` on a struct member
+
+The members of a struct are `pub`. `priv` or `prot` on one, in a program (not in a library), is a warning: a type that hides its members is a class.
+
+### SC394E: a reordered struct at an `ffi "c"` signature
+
+The compiler may store a struct's fields in another order than they are declared, to leave less padding. C reads the fields in the order a header lists them, so such a struct cannot be a parameter or the return type of an `ffi "c"` function, by value or through a pointer, and neither can a struct that holds one by value at any depth.
+
+```kairo
+struct Sample { var tag: u8; var value: u64; var flags: u8 }
+
+ffi "c" fn record(s: Sample) -> i32       // error SC394E
+ffi "c" fn record_at(s: *Sample) -> i32   // error SC394E
+```
+
+**Fix:** put `@layout(declared)` on the struct stored in another order (the fix-it does), or `@layout(c)` to also check that every field is plain data, or declare the struct `ffi "c"`.
+
+### SC397E: a `@layout(c)` field that is not plain data
+
+`@layout(c)` says a struct is plain data in declared order. A field whose type owns memory or has a destructor (`string`, `[T]`, a map, a class with `op finally`, a struct or enum holding one), a field that holds by value a struct or class stored in another order, and a field whose type is a generic parameter are this error, with a note at the attribute.
+
+```kairo
+@layout(c) struct Timespec { var sec: i64; var nsec: i64 }   // ok
+@layout(c) struct Named { var id: u32; var name: string }    // error SC397E
+```
+
+**Fix:** keep the data plain (a pointer or a fixed array in place of the owning field), or use `@layout(declared)`, which allows any field.
+
+### SC398E: a field with no operation for a memberwise member
+
+`impl Eq`, `impl Hash` or `impl Ord` on a struct with no member of its own writes `==`, `hash` or `<=>` from the fields. Every field's type must implement the same interface, and a pointer is not hashed this way. The error is at the field, with a note at the `impl`.
+
+```kairo
+struct Point impl Eq, Hash { var x: f64; var y: f64 }   // error SC398E: 'f64' does not implement 'Hash'
+```
+
+**Fix:** change the field's type, or write the member yourself (`op ==` or `op <=>` in the body, `hash` in an `extend`).
+
+### SC399E: a memberwise member that disagrees with a written one
+
+When a struct writes its own `==` or `<=>`, which may read only some fields, the compiler does not write a `hash` or `<=>` from every field beside it: two values that are `==` must hash alike. Each member it would write is this error, at the `impl`, with a note at the written member.
+
+```kairo
+struct Key impl Eq, Hash {
+    var id: i32
+    var tag: i32
+    fn op ==(const self, o: Self) -> bool { return self.id == o.id }   // error SC399E at 'impl Hash'
+}
+```
+
+**Fix:** write `hash` (in an `extend`) or `op <=>` (in the body) from the same fields the written member reads, or remove the written member.
+
 ## Generics
 
 ### R051E / R025E: `'{op}' on '{T}' needs a bound that declares '{requirement}'`
@@ -1382,10 +1476,10 @@ It is reported for:
 - matching a record value against a literal-style pattern
 - an initializer on an `eval` array-typed field (`eval E: [i32; 2] = [1, 2]`)
 - in a constructor that initializes a `const` field or a field without a default: a constructor with an expression body; `try`, `finally`, an `inline` block, `label!` or `jump!` before the last such initialization; a `static` or array local declared before it and used after it
-- a vector, set, map or f-string in an `eval` context (`a vector in an eval context is not yet supported`); a string literal is fine
+- a vector, set, map or f-string in an `eval` context (`a vector in an eval context is not yet supported`); a string literal is fine; an f-string hole that prints a lane vector is an f-string too
 - an array length computed by C++ from an `eval` constant of the field's own class (`an array length computed by C++ from 'J', an 'eval' constant of the field's own class, is not supported`): inside its own body the class is incomplete. A note points at the constant; the fix-it moves it to module scope
 - an array length or generic value argument that calls an `eval fn` (or reads an `eval` constant computed by one) in a declaration's type, a field or a signature (`... is not yet supported in a declaration's type; write it inside a function body, or make the constant fold`); inside a function body it is accepted
-- a generic value parameter whose type is neither an integer nor an eval class (`<eval B: bool>`)
+- a generic value parameter whose type is neither an integer nor an eval class (`<eval B: bool>`, `<eval F: f32>`, and a [lane vector](/docs/language/lane-vectors/#generic-code) or mask)
 - a generic record's field default that reads another field
 - an attribute applied to an expression other than `@create T(args)` and `@destroy p`, which compile (`the expression attribute '@likely' is not yet supported`); the initializer form `@create T{...}` is rejected too
 - `@unreachable`, and a user-defined attribute macro (`the attribute macro '@trace' is not yet supported: attribute macros are not expanded yet`)
@@ -1568,6 +1662,8 @@ The fix-it adds `const`. For a `priv` function or one local to another function 
 
 `index {k} is out of range for '[T; N]', which has N elements`. A constant index into a fixed array is checked at compile time; valid indices are `0..N-1`.
 
+The same check applies to a constant lane index of a [lane vector](/docs/language/lane-vectors/#lanes): `index 5 is out of range for '__builtin_f32x4', which has 4 lanes`, also inside an `eval` context. A negative constant index is SC075E, as for an array.
+
 ### SC292E: a kind bound is not met
 
 `'T' is not a class, so it cannot be 'T'`. A generic parameter bounded `: class`, `: struct`, `: enum` or `: union` was given an argument of another kind. The note points at the bound.
@@ -1701,7 +1797,7 @@ The allocation attributes take keyword arguments only, each form a fixed set: `c
 
 ### SC366E: `@set_scoped_allocator` written where it does not apply
 
-The attribute takes one type argument and goes on a function with a body, a block, a class or a struct. It is this error with no argument, several, a keyword argument or an argument that is not a type; on a function with no body (a declaration, `= default`, an interface requirement, an `ffi` function); on a function or method with an expression body and no written return type; on an `extend` (the fix-it removes it; put it on the type); twice on one class or struct; and on a class or struct in a build with no allocation module (`--no-prelude`). See [`@set_scoped_allocator`](/docs/language/attributes-builtin/#set_scoped_allocator).
+The attribute takes one type argument and goes on a function with a body, a block, a class or a struct. It is this error with no argument, several, a keyword argument or an argument that is not a type; on a function with no body (a declaration, `= default`, an interface requirement, an `ffi` function); on a function or method with an expression body and no written return type; on an `extend` (the fix-it removes it; put it on the type); twice on one class or struct; and on a class or struct in a build with no allocation module (`--no-builtins`). See [`@set_scoped_allocator`](/docs/language/attributes-builtin/#set_scoped_allocator).
 
 ### SC367E: a scoped allocator open across a `yield`
 
@@ -1837,6 +1933,21 @@ fn GetName() -> string { return "" }   // warning SC388W
 Leading and trailing `_`, the `#` escape and digits are not part of the test. Not checked: constructors, operators, `main`, enum variants, modules, overrides, names C or C++ spells (`ffi`, imported, `@export`), names a macro expansion makes, and library code.
 
 **Fix:** the fix-its rename the declaration and every name in the same file bound to it (uses, calls, member accesses, type names, named arguments, initializer fields, other declarations of it, the constructors of a renamed type). Uses in other files are not edited. No fix-it is offered when the rename could break the file: a use a macro expansion makes, a same-spelled name nothing is bound to (a use in a generic body), or the new spelling already naming something else. To keep a name, put `@no_warn(SC388W)` on its declaration, or pass `-A SC388`.
+
+### SC393E: an extend of a type a final extend closes
+
+A `final extend` closes the type it extends: no other `extend` block of that type may be written in a file that sees the final one. This covers a plain extend and an `extend X impl I`, in any file or module, before or after the final block. A generic `final extend <T> Box<T>` closes every instance its pattern matches; `final extend Box<i32>` closes `Box<i32>` alone.
+
+```kairo
+struct Point { var x: i32 = 0 }
+final extend Point { pub fn len(const self) -> i32 { return self.x } }
+
+extend Point { pub fn twice(const self) -> i32 { return self.x * 2 } }   // error
+```
+
+The note points at the `final extend`.
+
+**Fix:** move the members into the final block, or remove `final` from it.
 
 ---
 
@@ -2241,6 +2352,14 @@ class D derives Base {
 
 `'in' needs an 'op in' on 'Plain' taking a 'i32'`. `x in y` calls the `op in` of `y`'s type that takes `x`. A type with none is rejected where the expression is written, in a generic class too: `v in self` in a method of `class <T> Bag` with no `op in` is SC066E at the definition, not at an instantiation.
 
+### SC066E: no operator for lane vector operands
+
+A [lane vector](/docs/language/lane-vectors/#operators) takes another operand of its own type. A scalar beside it is not broadcast (`'+' mixes '__builtin_f32x4' and 'f64': a scalar is not broadcast`; the fix-it wraps a number or a bool in `__builtin_simd_splat`), two different lane vector types are not converted (the fix-it adds ` as V`, parenthesising a compound operand), a shift count must be an integer or an integer lane vector of the same count and lane width, and `==` on a nullable lane vector has no `op ==`. The same rules apply to the operands of a `__builtin_simd_` form, also at an instance of a generic.
+
+### SC402E: a reserved lane name
+
+`'__builtin_f32x8' is a compiler builtin and cannot be declared`. Every `__builtin_<lane>x<N>` type spelling and every `__builtin_simd_` name is reserved in every file. The reserved prefix of SC017E is a different rule.
+
 ### SC182E: a value that cannot be copied or moved out
 
 <a id="sc182e-an-if-arm-that-cannot-be-moved-or-copied"></a>
@@ -2257,6 +2376,72 @@ A value is transferred by value (into a variable, a by-value parameter, a `retur
 - **A C++ body's copy.** A value passed to a C++ `const T&` whose template body copies it (`v.push_back(s)` with a `const` string) is SC182E at the argument when the program is built, with a note at the C++ function. Type checking alone does not report it.
 
 Fix it by borrowing the value (`const`, `*x`, `&x`), by copying it explicitly (`x.copy()`, where the type has a `copy` method), or by moving from a local that owns it.
+
+---
+
+## Names and Initialization
+
+### R078N: did you mean
+
+A name, type, member, selective-import name or import path that is not found is followed by a note naming the declaration it most likely means.
+
+```kairo
+fn f() -> i32 {
+    var count = 1
+    return coutn        // error R020E, note R078N: did you mean 'count'?
+}
+```
+
+A candidate is offered when it differs only in case or underscores, or is at most a third of the name's length in edits away (a swap of two neighbouring letters is one edit). Among candidates, a function whose parameters fit the call's argument count comes first, then the fewest edits, then the nearest scope. One clear winner carries a fix-it that replaces the name, and a note at its declaration. A tie lists up to three names and offers no fix-it. A near miss the file cannot see is named with the reason instead (a `priv` field, a file-private function); the private names of a library are never suggested. A declaration in a file of the program that this file reaches only through another file's import gets a fix-it that adds the `import`.
+
+### SC396E: use of an unavailable declaration
+
+The function, `eval` constant, enum variant or field is marked [`@unavailable("reason")`](/docs/language/attributes-builtin/#unavailable). Every use is this error: a call, a function value of it, a reference to the constant, the variant in an expression or a pattern, a read or write of the field. The message carries the reason, and a note points at the attribute. A use inside another `@unavailable` declaration is not reported.
+
+```kairo
+@unavailable("this target has no dup")
+fn dup(fd: i32) -> i32
+
+fn main() -> i32 { return dup(1) }   // error SC396E: 'dup' is unavailable: this target has no dup
+```
+
+**Fix:** use what the reason names, or define the declaration for the target where it is needed.
+
+### SC395E: init priority out of range
+
+`@init_priority(N)` with an `N` outside the program's range, 401 to 65534. Values from 102 to 399 are the libraries'.
+
+```kairo
+fn load() -> i32 { return 1 }
+
+@init_priority(300) var a = load()    // error SC395E
+@init_priority(500) var b = load()    // fine
+```
+
+**Fix:** use an `N` in range, or declare the globals in one file in the order they must run. See [`@init_priority`](/docs/language/attributes-builtin/#init_priority).
+
+### SC400E: `@always_inline` and `@no_inline` on one function
+
+A function carries one of them, on one declaration or across its declarations. The fix-it removes the second.
+
+### SC401E: an `@always_inline` function with a call that cannot be inlined
+
+Every call of the function is inlined, so every call must be one that can be. The message names the reason: no body (an `ffi` declaration, an interface requirement), `virtual` or `override`, a generator or `async` function, a body that other files cannot see (the function needs `inline`), a call path that returns to the function, or a use as a value.
+
+```kairo
+@always_inline
+fn fact(n: u64) -> u64 {
+    return if (n < 2) => (1) else => n * fact(n - 1)   // error SC401E: calls itself
+}
+```
+
+**Fix:** remove the attribute, or the cause: write the body, add `inline`, end the recursion, or call the function from a closure where a value is needed. See [`@always_inline`](/docs/language/attributes-builtin/#always_inline).
+
+### SC392E, SC392W: no crash handler on a target with no operating system
+
+A program on a target with no operating system and no os layer must define a `@crash_handler` (SC392E; the fix-it adds a stub). UEFI and x86 with no operating system have a default, `--freestanding` included, and an x86 program whose `main` can crash, raise a signal or run out of memory without a handler of its own gets SC392W: the default runs. A UEFI application enters at `efi_main`, which the check does not read. `--no-oslib` removes the default.
+
+**Fix:** define the handler, or silence the warning with `@no_warn(SC392W)` on the entry function. See [Allocation handlers](/docs/language/attributes-builtin/#program-handlers).
 
 ---
 
