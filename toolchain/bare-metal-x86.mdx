@@ -1,0 +1,123 @@
+---
+title: Bare-metal x86
+description: "Building for x86 with no operating system: the 32-bit, 64-bit and 16-bit real-mode targets, flat binaries, boot sectors and Multiboot2 kernels."
+---
+
+# Bare-metal x86
+
+```kairo
+// boot.k
+import os::legacy::int10
+
+static msg: [u8; 6] = ['h' as u8, 'e' as u8, 'l' as u8, 'l' as u8, 'o' as u8, 0x0A]
+
+fn main() -> i32 {
+    for var i: usize = 0; i < 6; ++i {
+        unsafe int10::teletype(msg[i])
+    }
+
+    return 0
+}
+```
+
+```sh
+kairo boot.k --target=i686-unknown-none-code16 --freestanding -Oz --image=boot-sector -o boot.img
+qemu-system-i386 -drive format=raw,file=boot.img
+```
+
+`boot.img` is a 512-byte boot sector. The BIOS loads it, and it prints `hello` through the BIOS video service.
+
+## Targets
+
+An x86 triple that names no operating system is a bare-metal target.
+
+| Target | Code |
+|---|---|
+| `i686-unknown-none-elf` | 32-bit protected mode |
+| `x86_64-unknown-none-elf` | 64-bit long mode |
+| `i686-unknown-none-code16` | 16-bit real mode, on a 386 or later |
+
+A bare-metal target sets its defaults from the triple:
+
+- The builtin library and the prelude stay on, as on any other target.
+- The link takes no C runtime startup object and no C library, and it is static. The toolchain's start code is the entry and calls `main`; `--entry <name>` names another entry, which then runs with no start code.
+- Code is compiled for a fixed address.
+- The 32-bit targets compile for the `i686` CPU. With the prelude they also use SSE2, which `f16` and `bf16` need, and the start code turns SSE on before any of the program runs. Under `--freestanding` they use no SSE: an SSE instruction faults until the program has enabled SSE itself. `--mcpu` or `--march` names another CPU. On `x86_64`, where SSE is part of the base instruction set, `--kernel-mode` turns it off together with the red zone.
+
+What a hosted program gets from its operating system, a bare-metal program gets from the toolchain, and it is written as on any other target: strings, vectors, maps, formatting and panics work without `--freestanding`. The standard library (`std`) is not available on these targets. The toolchain supplies:
+
+- Start code. An [image's](#images) own start code runs first. Then the toolchain's start code points the CPU fault vectors at the runtime, gives the heap its memory, runs the constructors of static data and calls `main`.
+- The heap. The global allocator is `StaticHeap`: a static buffer of 64 KiB (`-DKAIRO_STATIC_HEAP=<bytes>` changes it), plus the usable memory of the machine's memory map above the image. 32-bit code entered by a Multiboot or Multiboot2 loader takes the map the loader collected from the BIOS, and leaves the loader's own structures and modules alone. 16-bit code walks the BIOS's E820 map itself; it reaches the first 64 KiB only, so it has no static buffer, and its heap is what lies between the end of the image and 64 KiB. Code entered any other way has the static buffer alone.
+- Crash output. A crash writes its message to the first serial port (COM1) and to port `0xE9` (QEMU's `-debugcon`, Bochs' port E9), which work in real and in protected mode, then masks interrupts and halts. A `@crash_handler` replaces this.
+- CPU faults. In 32-bit and 64-bit code a divide error (#DE), an invalid opcode (#UD), a general protection fault (#GP) or a page fault (#PF) ends the program the same way with a message of its own, `kairo: divide error (#DE)` for the first. A program with a `@signal_handler` gets the fault there instead, with the message and the signal number (8 for #DE, 4 for #UD, 11 for #GP and #PF); one with only a `@crash_handler` gets it there, with 128 plus the signal number as the exit code. The handler runs on a stack of its own, whatever the faulting code left in its stack pointer. 16-bit code leaves the BIOS's interrupt vectors alone.
+
+`--freestanding` turns the prelude, the standard library and the start code off, which leaves the primitive types, arrays, pointers, structures and functions. A boot sector is built that way, as in the example above: 512 bytes hold neither the start code nor the builtin library.
+
+The crash output above stays under `--freestanding`: a program that crashes (an `assert`, an index past the end, a division by zero) writes its message to COM1 and port `0xE9` and halts, unless it defines a `@crash_handler`, so it needs none. Only what the program uses is linked, so a boot sector that cannot crash holds none of it. CPU faults are not routed in `--freestanding` code, since no start code installs the vectors. A program may define its own `memcpy`, `memmove`, `memset`, `memcmp`, `strlen` or `abort`; the toolchain's are used only when it does not. `--no-oslib` takes the crash output away, and the program then needs a `@crash_handler` (SC392E).
+
+The `code16` target is the one that calls the BIOS. Its code runs in real mode and uses 32-bit registers and 32-bit stack slots, which is why it needs a 386. It addresses memory through DS, ES and SS as one flat space, so those three hold the same value, and everything it touches lies below 64 KiB.
+
+## Random bytes
+
+With no OS, `sys::rand` reads the processor: RDSEED and RDRAND on x86. It is only as good as the CPU's microcode. RDRAND and RDSEED output can leak across cores on Intel parts affected by SRBDS (CrossTalk, CVE-2020-0543) unless the microcode update is loaded, and with no OS that update is the firmware's. Some AMD parts (family 15h and 16h after a resume, Zen 2 before its microcode fix) answer success with all ones. `sys::rand` checks the source on first use and every word after it: a source that gives a constant, zero or all-ones word, or the same word twice in a row, makes the call raise `Unsupported` and never returns those bytes.
+
+## Images
+
+With no `--image`, the link writes an ELF executable. `--image=<kind>` writes what a loader or the firmware takes.
+
+| `--image` | Output | Targets |
+|---|---|---|
+| `flat` | a raw binary, loaded at `--image-base` | all three |
+| `boot-sector` | a 512-byte raw binary, loaded at `0x7C00` | `code16` |
+| `multiboot2` | an ELF at 1 MiB with a Multiboot2 and a Multiboot header | `i686-unknown-none-elf` |
+
+`--image` generates the linker script, so it cannot be combined with `--linker-script`. A layout of your own is a `--linker-script` link with `--linker-arg=--oformat=binary`.
+
+### Flat binary
+
+A flat image starts at its first byte: the first instruction is a jump to the entry, and whoever loads the image jumps to its base. `--image-base <address>` is where it is loaded. The default is `0x7E00` for 16-bit code, the sector after a boot sector, and `0x100000` otherwise. Zero-initialized statics are part of the file, as zeros. The entry runs on the caller's stack.
+
+### Boot sector
+
+A boot sector is 512 bytes with `0x55 0xAA` at offset 510. Its first 44 bytes are start code that runs before the entry. The start code:
+
+1. disables interrupts and sets CS, DS, ES and SS to 0;
+2. puts the stack below the sector, at `0x7C00`;
+3. keeps the boot drive the BIOS passed in DL, which [`int13::boot_drive`](/docs/toolchain/bios/#int13) returns;
+4. clears the zero-initialized statics, which live after the sector at `0x7E00`;
+5. enables interrupts and calls the entry.
+
+When the entry returns, the machine halts. Code and initialized data share the remaining 466 bytes, and a program that needs more is a link error:
+
+```
+error [L002E]: the boot sector's code and data do not fit in 510 bytes
+```
+
+Build with `-Oz`. A boot sector that does more than print loads a second stage: see [the two-stage example](/docs/toolchain/bios/#loading-a-second-stage).
+
+### Multiboot2
+
+```kairo
+// kernel.k
+@export("kmain")
+pub fn kmain(magic: u32, info: usize) -> i32 {
+    if magic != 0x36D76289 {
+        return 1
+    }
+
+    return 0
+}
+```
+
+```sh
+kairo kernel.k --target=i686-unknown-none-elf --freestanding --image=multiboot2 --entry kmain -o kernel.elf
+grub-file --is-x86-multiboot2 kernel.elf
+```
+
+The image is a 32-bit ELF linked at 1 MiB. Its first loaded bytes are the minimal Multiboot2 header (the magic, architecture 0, the length, the checksum and the end tag), and a Multiboot header that asks for the memory map follows it, so a loader of either version boots the image: GRUB (`multiboot2 /kernel.elf` or `multiboot /kernel.elf`), or QEMU's `-kernel` option, which speaks the first version:
+
+```sh
+qemu-system-i386 -kernel kernel.elf -serial stdio
+```
+
+The loader enters the image in 32-bit protected mode. Start code sets a 16 KiB stack and calls the entry with the loader's magic value and the address of its information structure; when the entry returns, the machine halts. With the default entry that is the toolchain's start code, which reads the loader's memory map for the heap and then calls `main`. `main` keeps its C signature, so an entry that takes the two values has another name, exported with `@export` and given with `--entry`.
