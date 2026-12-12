@@ -43,7 +43,7 @@ var x = if condition => 10 else => 20
 var z = if a == b => 2 else if b > 2 => 1 else => 0
 ```
 
-The form is `if cond => value else if cond => value else => value`. Every arm is one expression, and the final `else` is mandatory. All arms must produce the same type. Arms that are all untyped literals take the wider of their defaults: `if c => 1.0 else => 1e400` is not an error.
+The form is `if cond => value else if cond => value else => value`. Every arm is one expression, and the final `else` is mandatory. All arms must produce the same type. Arms that are all untyped literals take the wider of their defaults: `if c => 1.0 else => 1e400` is not an error. With an expected type (an annotation or a parameter), every arm takes it: `take(if ro => 1 else => 2)` passes a `u16` to `fn take(m: u16)`.
 
 When the arms have a [move-only](/docs/language/ownership/#move-types) type, an arm that names a local or a by-value parameter moves it into the value. An arm that names a field, an element, a `const` parameter or a pointer's target is [SC182E](/docs/language/diagnostics/#sc182e-a-value-that-cannot-be-copied-or-moved-out): copy it or borrow it instead.
 

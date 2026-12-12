@@ -96,7 +96,7 @@ total(a)                       // a viewed as [i32;]
 
 ## Vectors `[T]`
 
-A growable, owning, contiguous array. Layout: two words, a pointer and a length (the capacity is stored in the heap block before the first element). A vector owns its elements on the heap.
+A growable, owning, contiguous array. Layout: two words, a pointer and a length (the capacity is stored in the heap block before the first element). A vector owns its elements. They live in a heap block, except that with optimisation on, a vector that never leaves its function may keep its first, small block in the function's stack frame; it moves to the heap when it outgrows that block. Size, capacity, growth and destruction behave the same either way.
 
 ```kairo
 var nums: [i32] = [1, 2, 3]

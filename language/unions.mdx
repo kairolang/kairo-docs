@@ -60,7 +60,8 @@ Union fields must be trivially copyable. The following types are permitted:
 - Fixed-size arrays of trivial types (`[T; N]`)
 - [Structs](/docs/language/structures/) where all fields are trivially copyable
 - Other unions
-- [Enums](/docs/language/enums-plain/) (plain, without ADT payloads)
+- [Enums](/docs/language/enums-plain/) (plain, or with payloads of trivially copyable types)
+- Nullables of a trivially copyable type (`T?`)
 
 Non-trivially copyable types are a compile error:
 
