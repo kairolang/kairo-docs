@@ -174,7 +174,7 @@ Names below are what `--target` accepts. "Built on first use" means the sysroot 
 | Windows, MinGW | `x86_64`, `aarch64`, `i686`, `armv7` (`*-windows-gnu`) | mingw-w64 (UCRT) | built from source on first use |
 | FreeBSD | `x86_64`, `aarch64` (`*-unknown-freebsd`) | FreeBSD 14.4 base | built on first use |
 | NetBSD | `x86_64` (`x86_64-unknown-netbsd`) | NetBSD 10.1 base | built on first use |
-| WebAssembly | `wasm32-wasi` | wasi-libc | built from source on first use |
+| WebAssembly | `wasm32-wasi`, `wasm32-wasip2` | wasi-libc | built from source on first use |
 | UEFI | `x86_64`, `i686`, `aarch64`, `riscv64`, `loongarch64` (`*-unknown-uefi`) | none (EDK2 `MdePkg` headers) | built on first use; see [os::uefi](/docs/toolchain/uefi/) |
 | Windows, MSVC | `x86_64`, `aarch64`, `i686` (`*-windows-msvc`) | Microsoft CRT | [your SDK](#targets-that-need-your-sdk) |
 | macOS | `arm64`, `arm64e`, `x86_64` (`*-apple-macosx`) | Apple libSystem | [your SDK](#targets-that-need-your-sdk) |

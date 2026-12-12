@@ -9,7 +9,7 @@ section: Getting Started
 
 Kairo %RELEASE% ships as a **prebuilt package** for 14 hosts: Linux (static musl; x86_64, i686, aarch64, armv7, riscv64), Windows (MinGW; x86_64, i686, aarch64, armv7), FreeBSD (x86_64, aarch64), NetBSD (x86_64) and macOS (x86_64 10.15+, arm64 11+). The x86_64 Linux package is static and runs on any distribution. Pick your archive in the table below, or let the install script choose it. Any other host can [build from source](#building-from-source).
 
-The compiler, `kairo`, is written in Kairo and compiles itself. The package holds everything it needs: `kairo`, `kcc`, `kld`, `kfmt`, `ksys`, `kals` (the language server), the `builtin`, `std` and `rt` libraries, `compiler-rt`, the host's own sysroots and the sources `ksys` builds every other target's sysroot from. Clang and LLD run inside `kairo`, `kcc` and `kld`, so no separate `clang` or `lld` binaries ship. You do not need a system C or C++ toolchain.
+The compiler, `kairo`, is written in Kairo and compiles itself. The package holds everything it needs: `kairo`, `kcc`, `kld`, `kfmt`, `ksys`, `kals` (the language server), the `builtin`, `std` and `rt` libraries, `compiler-rt`, the host's own sysroots and the sources `ksys` builds every other target's sysroot from. Clang and LLD run inside `kairo`, `kcc` and `kld`, so no separate `clang` or `lld` binaries ship. The one exception is `wasm-ld`, `kld` under the name the WebAssembly component linker runs. You do not need a system C or C++ toolchain.
 
 ---
 
@@ -79,7 +79,7 @@ tar -xJf kairo-%RELEASE%-x86_64-linux-musl.tar.xz
 
 The archive contains:
 
-- `bin/`: `kairo`, `kcc`, `kld`, `kfmt`, `ksys`, `kals`, `kairo-lldb`, `kairo-gdb`, `llvm-symbolizer`, `llvm-ar`, `llvm-ranlib`, `llvm-lib`
+- `bin/`: `kairo`, `kcc`, `kld`, `kfmt`, `ksys`, `kals`, `wasm-component-ld` and `wasm-ld` (an alias of `kld`), which link `wasm32-wasip2` programs into components, `kairo-lldb`, `kairo-gdb`, `llvm-symbolizer`, `llvm-ar`, `llvm-ranlib`, `llvm-lib`
 - `lib/`: the clang resource directory, `builtin`, `std` and `rt`, `debugger` (the lldb and gdb formatters)
 - `sysroot/`: the sysroots of the archive's own host (below); Linux archives hold the musl and glibc 2.31 roots of their architecture, Windows archives their `-windows-gnu` root, FreeBSD, NetBSD and macOS archives none
 - `share/kairo/sysroot/`: the input tree `ksys` builds every other target's sysroot from (libc sources and headers, glibc symbol lists, mingw-w64 and wasi-libc sources, BSD base trees, licenses)
@@ -99,7 +99,7 @@ A sysroot is the C library, headers and runtime libraries of a target. The archi
 - Linux musl: x86_64, x32, i686, aarch64, aarch64_be, armv6, armv7, thumbv7, riscv64, riscv32, powerpc, powerpc64, powerpc64le, s390x, mips, mipsel, mips64, mips64el, loongarch64; Linux glibc (2.17 to 2.42, 16 architectures): x86_64, i686, aarch64, aarch64_be, armv7, riscv32, riscv64, powerpc, powerpc64(le), s390x, mips, mipsel, mips64, mips64el, loongarch64
 - Windows (MinGW): x86_64, aarch64, i686, armv7 (`*-windows-gnu`)
 - FreeBSD: x86_64, aarch64; NetBSD: x86_64
-- WebAssembly: wasm32-wasi
+- WebAssembly: wasm32-wasi, wasm32-wasip2
 
 Pass `--target=<triple>` to pick one. The first time you name a target whose sysroot is not in the archive, `kairo` and `kcc` build it with [ksys](/docs/toolchain/ksys/) from `share/kairo/sysroot` and cache it (in `~/.cache/kairo/sysroot`, or `$KAIRO_SYSROOT_CACHE`); it takes 5 to 30 seconds and needs no network. Later builds find it in the cache. `--no-sysroot-build` turns the build into an error, `--sysroot=<dir>` names a sysroot you have, and `--freestanding` compiles without system headers and libraries. A target whose sysroot cannot be built, and for which there is no input tree, warns (`P008W`) and names the flag to pass.
 
