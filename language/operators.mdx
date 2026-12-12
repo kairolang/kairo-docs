@@ -208,6 +208,15 @@ interface <T> Step {
 
 A range whose bounds are integer literals takes its element type from where it is used: `v.drain(0..2)` is a `Range<usize>` because `drain` takes one, as `take(3)` passes a `usize`. `a..` and `..b` are accepted where a `RangeFrom` or `RangeTo` is expected. A bound with a type of its own decides the range's type.
 
+`x in (a..b)` and `x in (a..=b)` test whether a range holds an integer: `a <= x` and `x < b` (`x <= b` for `..=`). The test only compares and never steps, so `a..a` and a range with `b < a` hold nothing, and `a..=a` holds `a`. The range is written in parentheses because `in` binds tighter than `..`.
+
+```kairo
+var x = 5
+var a = x in (0..10)      // true
+var b = x in (5..5)       // false
+var c = x in (5..=5)      // true
+```
+
 Ranges also work with slicing on strings and collections:
 
 ```kairo
