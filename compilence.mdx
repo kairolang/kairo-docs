@@ -132,7 +132,7 @@ Kairo follows the platform processor ABI for the target triple. It does not defi
 
 ### WASM / WASI
 
-- **WebAssembly MVP + proposals** per the flags you enable. WASI preview1 or preview2 depending on `--wasi-version`. The WASM calling convention is defined by the Wasm binary format spec; there is no psABI in the traditional sense.
+- **WebAssembly MVP + proposals** per the flags you enable. WASI preview 1 (`wasm32-wasi`) or preview 2 (`wasm32-wasip2`), by target. The WASM calling convention is defined by the Wasm binary format spec; there is no psABI in the traditional sense.
 
 ---
 
@@ -145,7 +145,6 @@ What Kairo emits:
 - Each Kairo file is its own compile unit, with `DW_AT_language` set to a C language tag (a Kairo tag is not registered with the DWARF committee) and the producer string `clang LLVM (kairo <version>)`. Functions, types and variables carry Kairo names (`T?`, `[T]`, `{K: V}`, `string`, module-qualified records), and line tables follow the `.k` lines. `kairo-lldb` and `kairo-gdb` load the value formatters; see [Debugging](/docs/toolchain/debugging/).
 - Source file paths in DWARF use the paths as given to the compiler, resolved relative to `--working-dir` if set. Use `--remap-path-prefix` or `--debug-prefix-map` to strip build-machine-specific paths for reproducible builds.
 - Line tables include column information (DWARF 5 `DW_LNS_set_column`), which allows debuggers to point at the specific expression within a line.
-- Split DWARF (`--split-dwarf`) produces `.dwo` files. This reduces link-time memory usage on large projects. The `.dwo` files must be accessible at debug time (either in the same directory or via `debuginfod`).
 - Type units are emitted for types defined in headers, reducing debug info size in multi-TU builds.
 
 **Comments and trivia in debug info:**
