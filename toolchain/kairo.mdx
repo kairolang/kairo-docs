@@ -50,6 +50,7 @@ kairo --type-check-only main.k
 | `--print-target-info` | print the target a compile with the same flags uses (triple, architecture, ABI, pointer width, endianness, object format, data layout and CPU, after `--target`, `--m32`/`--m64`, `--mcpu` and `--march`), and exit. The CPU line reads `CPU:` when `--mcpu` was given, `Host CPU:` (plus `Tune CPU:` when the tuning CPU differs) under the [host CPU default](#host-cpu), and `Default CPU:` otherwise; it needs no input file |
 | `--fp-contract=on\|off\|fast` | floating-point contraction: `on` lets a multiply and an add within one expression fuse into one FMA, `off` rounds every operation on its own, `fast` fuses across statements too. The default is `on` where the target has a fused multiply-add (arm64, x86-64-v3 and up, any CPU with FMA) and `off` elsewhere. Given explicitly, it wins over `--fp-model` ([Compliance](/docs/compilence/#floating-point-ieee-754-2019)) |
 | `-fgc-sections` / `-fno-gc-sections` | drop unreferenced sections at link time (`--gc-sections`, `-dead_strip` on Mach-O, `-opt:ref` on COFF); on by default at `-O1` and above, off at `-O0` and `-Og`. Kairo files are compiled with a section per function and per global while it is on, so unused functions and tables leave the binary; C and C++ inputs keep clang's layout |
+| `--cpu-dispatch <auto\|static\|runtime>` | how the standard library's CPU-specific code is chosen. `static` builds only the variant for the compile's CPU; `runtime` also builds the variants for higher CPU levels and picks one once at startup from the CPU the program runs on; `auto` (the default) is `static` under the [host CPU default](#host-cpu) and in `--kernel-mode`, and `runtime` otherwise. `runtime` with `--kernel-mode` is an error |
 | `-fdelete-null-pointer-checks` / `-fno-delete-null-pointer-checks` | let the optimizer drop null checks after a dereference; off by default, so the checks are kept |
 | `--print-macros` | list the file's module-level macros; a macro defined in a block is not listed |
 | `--print-stats`, `-v` | timings, counts, and what each step did Also, in a build with an import cycle, the number of re-export fixpoint rounds |
@@ -68,6 +69,8 @@ A binary built this way may not run on a CPU older than the build machine's. For
 On an x86-64-v3 or later host the host default fuses `a * b + c` (see `--fp-contract` above), so a float result can differ in the last bit from a baseline build: `0.1 * 10.0 - 1.0` is 5.55e-17 fused and 0 unfused. `--fp-contract=off` gives the unfused result, and on x86-64 so does `--mcpu baseline`. Arm64 fuses at its baseline CPU too.
 
 ## Starting a project
+A binary built for a portable baseline still uses the running CPU's vector instructions where the standard library has them: with `--cpu-dispatch` at `runtime` (the default for such a build), text and path conversion pick the variant for the CPU at startup, at the cost of one indirect call.
+
 
 `kairo --init my-app` creates a project in `my-app/` (created if it is missing); `kairo --init` alone uses the current directory. The project is named after the directory. Where the name has to be a Kairo identifier, every character other than a letter, a digit or `_` becomes `_`, and a leading digit gets a `_` in front: `my-app` is the library `my_app`.
 
