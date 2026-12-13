@@ -29,6 +29,8 @@ rgb[0] = 10
 
 An array is **not a value type**. It cannot be copied, assigned, passed by value, or returned. It can be a local, a field, or an element of another array; it can be viewed by a slice, pointed to, and passed as a `const` or [`@inout` parameter](/docs/language/functions-parameter-modes/). Each of the following is a compile error, and each diagnostic names the fix: The same error (SC045E) is reported at a call that passes an array to a generic parameter taken by value (`fn <T> f(a: T)`). A constant index outside `0..N-1` is a compile error (SC291E). A generic function that copies its `T` cannot be called with a fixed array (SC083E at the call). A vector, set or map literal of copyable elements copies them; a vector literal of move-only elements moves them in.
 
+A fixed array is a valid type argument and a valid pointee: `[[i32; 4]]`, `{string: [u8; 16]}`, `Box<[i32; 2]>` and `*[i32; 2]` all work, and the array stays inline in its owner. The array itself is still not a value type, so a function that takes or returns one by value is still an error (SC044E at a return).
+
 ```kairo
 var a = [1, 2, 3]              // [i32; 3]
 
