@@ -409,7 +409,7 @@ See [Control Flow](/docs/language/control-flow/#trycatch-as-an-expression) for t
 
 ## Finally
 
-There is one `finally`: a scope-exit block. It runs when control leaves the block it is written in, however it leaves (normal exit, `return`, `break`, `continue`, or a panic), and only if execution reached it. There is no `try`/`finally` clause: a `finally` written after a `try`/`catch` is a standalone `finally`, so it does **not** run when the `try` finishes, and a `return`, `break` or uncaught panic leaving the `try` never reaches it.
+`finally` has two forms. Written directly after a `try`/`catch` (on the closing brace's line or a later one), it belongs to the `try`: it runs when the `try` statement is done, on every way out of it, and before the statement after it. Anywhere else it is a scope-exit block: it runs when control leaves the block it is written in, however it leaves (normal exit, `return`, `break`, `continue`, or a panic), and only if execution reached it.
 
 ```kairo
 fn update() {
@@ -418,29 +418,14 @@ fn update() {
         do_work()
     } catch e: IOError {
         handle_error(e)
-    } finally {         // warning: runs when update() returns, not after the try
+    } finally {         // runs when the try is done
         release_lock()
     }
-    log("done")         // runs before release_lock()
+    log("done")         // runs after release_lock()
 }
 ```
 
-Because that is easy to misread, a `finally` whose previous statement in its block is a `try`/`catch` (on the same line as its closing brace, or on a later line with only blank lines or comments between) is a [warning](/docs/language/diagnostics/#sc211w-finally-runs-when-the-enclosing-block-exits-like-any-finally-not-when-the-try-before-it-finishes). To clean up as soon as the `try` is done, on every way out of it, register the `finally` first, in a block of its own:
-
-```kairo
-fn update() {
-    {
-        finally { release_lock() }   // runs at this block's closing brace
-        try {
-            acquire_lock()
-            do_work()
-        } catch e: IOError {
-            handle_error(e)
-        }
-    }
-    log("done")                      // runs after release_lock()
-}
-```
+The form reads as a block that registers the `finally` first and then runs the `try`, so the `finally` is the last thing the `try` statement does.
 
 ### Standalone `finally` (scope exit)
 

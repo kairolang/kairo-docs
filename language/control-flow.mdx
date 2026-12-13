@@ -355,7 +355,7 @@ The last arm of a `try` extends as far right as it can, like the last arm of an 
 
 ### `finally`
 
-`finally` is a scope-exit block, described below. It is not a clause of `try`: a `finally` written after a `try`/`catch` is the same standalone `finally`, so it runs when the enclosing block is left, not when the `try` finishes, and a `return`, `break` or uncaught panic leaving the `try` never reaches it.
+A `finally` written directly after a `try`/`catch` belongs to the `try`: it runs when the `try` statement is done, on every way out of it (normal exit, `return`, `break`, `continue` or an uncaught panic), and before the statement that follows.
 
 ```kairo
 fn work() {
@@ -363,14 +363,14 @@ fn work() {
         do_work()
     } catch e: IOError {
         handle_error(e)
-    } finally {            // warning: runs when work() returns
+    } finally {            // runs when the try is done, a return included
         release_resource()
     }
-    log("done")            // runs before release_resource()
+    log("done")            // runs after release_resource()
 }
 ```
 
-A `finally` directly after a `try`/`catch` is a [warning](/docs/language/diagnostics/#sc211w-finally-runs-when-the-enclosing-block-exits-like-any-finally-not-when-the-try-before-it-finishes) for that reason. To clean up as soon as the `try` is done, on every way out of it, register the `finally` first, in a block of its own: `{ finally { release_resource() } try { ... } catch { ... } }`.
+The form reads as `{ finally { release_resource() } try { ... } catch { ... } }`: the `finally` is registered first, in a block of its own that holds the `try`. A `finally` anywhere else is the standalone scope-exit form described below.
 
 ### Standalone `finally` (scope exit)
 
