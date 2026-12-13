@@ -199,9 +199,11 @@ Range operators produce a `Range` object that implements iteration. Any type tha
 ```kairo
 interface <T> Step {
     fn op l++ (self) -> Self        // step forward (prefix increment)
-    fn op == (self, other: T) -> bool
+    fn op == (const self, const other: T) -> bool
 }
 ```
+
+Every integer type and `char` satisfy `Step`. An integer steps by one. A `char` steps to the next Unicode scalar value: it skips the surrogates (U+D7FF steps to U+E000) and wraps from U+10FFFF to U+0. A range expression takes integer bounds only (any other bound type is SC085E), so the `char` step is reached through the interface, in a generic bound such as `T impl Step`.
 
 > [!NOTE]
 > Types do not need to explicitly `impl Step`. If a type satisfies the required method signatures, it is automatically compatible with range operators. See [Interfaces](/docs/language/interfaces/) for details on structural conformance.
