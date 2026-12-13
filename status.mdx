@@ -135,6 +135,8 @@ The list below is the detailed set of gaps in what is built.
 | Methods on `f8e4m3` and `f8e5m2` (`x.abs()`) | Rejected: no member (R025E) | Convert to `f32` first (`(x as f32).abs()`) |
 | A wide float (`f256::MAX`) named only inside an f-string hole | Rejected with SC032E: the type's lang item is not bound in the file | Name the type once outside the hole (`var x: f256 = 1.0`) |
 | Float lane operators (`+ - * /`, `sqrt`, `fma`) on a target whose only float unit rounds twice or flushes subnormals: x87 (`--kernel-mode` on x86-64, an `i686` level below SSE2), NEON on 32-bit ARM, AltiVec on PowerPC | Compile and run on the float unit the code generator picks, so a result can differ from the [lane rule](/docs/language/lane-vectors/#floating-point-rules) (double rounding on x87, subnormals flushed on NEON and AltiVec). | Build for a target with SSE2, or AArch64, or a PowerPC with VSX; or avoid subnormal inputs |
+| `void` as a field, an array element (`[void; 3]`), a tuple member, a vector element, a map value or a nullable (`void?`), and `void` as the argument of a generic whose instance stores or passes a value of it | Rejected in code generation in %RELEASE%: CL001E (`incomplete type 'void'`), or CL002E where a library template does not compile | Leave the `void` member out, or use a type that carries a value |
+| A struct or class with no fields (`struct Marker {}`) | Occupies 1 byte in %RELEASE%: `sizeof` is 1 | Do not depend on its size |
 
 ---
 

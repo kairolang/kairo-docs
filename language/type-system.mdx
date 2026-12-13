@@ -234,7 +234,7 @@ See [Functions](/docs/language/functions/#no-return-) for no-return function sem
 
 `void` represents the absence of a value. It is the default return type for functions with no explicit return type.
 
-`void` is a complete type. It can be a type argument, the type of a local or a parameter, and the parameter type of a function value. `()` is its one value, and it is written only in expression position: `()` is not a type.
+`void` is a complete type. A local, a parameter, a function value's parameter list and a pointee can be `void`. `()` is its one value, and it is written only in expression position: `()` is not a type. `void` is not a field, an array element, a tuple member, a vector element, a map value or the type of a nullable, and a generic that stores or passes a `T` takes `void` for it only if the instance has no such use; each of these fails in code generation in %RELEASE% (see [Status](/docs/status/)).
 
 ```kairo
 fn nothing() {}

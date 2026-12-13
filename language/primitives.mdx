@@ -359,7 +359,7 @@ A byte string is written in ASCII, and each escape is one byte: `\n \r \t \v \f 
 |---|---|---|
 | `void` | 0 bytes | `void` |
 
-`void` indicates the absence of a value. It is a complete type: a local, a parameter or a type argument can be `void`, and its one value is `()`, written in expression position. It is also the target of an opaque pointer (`unsafe *void`).
+`void` indicates the absence of a value. It is a complete type: a local, a parameter or a pointee can be `void`, and its one value is `()`, written in expression position. A generic argument can be `void` when the instance neither stores nor passes a value of it. It is also the target of an opaque pointer (`unsafe *void`).
 
 ```kairo
 fn log(msg: string) -> void {
@@ -367,7 +367,7 @@ fn log(msg: string) -> void {
 }
 
 var opaque: unsafe *void = get_handle()  // raw, untyped pointer
-var void_t: MyObj<void> = MyObj<void>()  // void is valid here
+var unit: void = ()                      // the one value of void
 ```
 
 ---
