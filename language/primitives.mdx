@@ -359,7 +359,7 @@ A byte string is written in ASCII, and each escape is one byte: `\n \r \t \v \f 
 |---|---|---|
 | `void` | 0 bytes | `void` |
 
-`void` indicates the absence of a value. It can be used as a normal type and as the target of an `unsafe` pointer (`unsafe *void`), using `void` as a normal type denotes a unit type.
+`void` indicates the absence of a value. It is a complete type: a local, a parameter or a type argument can be `void`, and its one value is `()`, written in expression position. It is also the target of an opaque pointer (`unsafe *void`).
 
 ```kairo
 fn log(msg: string) -> void {

@@ -234,7 +234,7 @@ Bounds checking follows the same rules as pointer arithmetic Tether checks when 
 
 ## Void Pointers
 
-`*void` and `unsafe *void` are opaque pointers that hold an address without type information. They cannot be dereferenced cast to a typed pointer first:
+`*void` and `unsafe *void` are opaque pointers that hold an address without type information. They cannot be dereferenced or indexed; cast to a typed pointer first:
 
 ```kairo
 var handle: unsafe *void = get_opaque_handle()

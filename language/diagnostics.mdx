@@ -693,7 +693,7 @@ class Conn {
 
 ### SC212E: `type '{T}' cannot be panicked: {why}`
 
-An error is returned and propagated by value, so a type a `panic` raises, a declared set names, or a `catch` names (`cannot be caught`) must be movable, complete, and a value: not a reference, not `void`. The reason says which rule failed, and a note points at the type.
+An error is returned and propagated by value, so a type a `panic` raises, a declared set names, or a `catch` names (`cannot be caught`) must be movable, complete, and a value: not a reference. `void` is refused too (`'void' carries no information; an error is a type that says what failed`). The reason says which rule failed, and a note points at the type.
 
 ```kairo
 class Pinned {
