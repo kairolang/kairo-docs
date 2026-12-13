@@ -393,7 +393,8 @@ inline fn read_nonblocking(h: RawHandle, @inout buf: [u8;]) panic(FsError!) -> u
 
 Reads what `h` has now, up to `buf.size()` bytes; 0 at the end of
 input, null when a read would have to wait. On Windows `h` must be an
-overlapped handle. With no OS a console that has nothing answers null.
+overlapped handle. With no OS a console that has nothing answers null; a
+pipe end of `sys::pipe` on WASI or with no OS answers from its ring.
 
 ## `write_nonblocking`
 

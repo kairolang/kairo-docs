@@ -22,7 +22,7 @@ The string type and its methods.
 | [`Utf8ErrorKind`](#utf8errorkind) |  |
 | [`Utf8Error`](#utf8error) | What `string::try_from_utf8` raises: the bytes are not UTF-8. |
 | [`extend Utf8Error`](#extend-utf8error) |  |
-| [`FromStr`](#fromstr) | Text to a value, in two forms that must accept the same texts: `from_str` returns null on bad input and says nothing else; `from_str_reason` also writes why into `err`, and is what `string::try_parse` raises from. |
+| [`FromStr`](#fromstr) | Text to a value, in two forms that must accept the same texts: `from_str` returns null on bad input and says nothing else; `try_from_str` returns the value or raises a `ParseError` that says why and where. |
 | [`ToString`](#tostring) |  |
 | [`Append`](#append) | Formats into an existing string: no temporary, no allocation per value. |
 | [`Pattern`](#pattern) |  |
@@ -221,13 +221,9 @@ interface FromStr
 
 Text to a value, in two forms that must accept the same texts:
 `from_str` returns null on bad input and says nothing else;
-`from_str_reason` also writes why into `err`, and is what
-`string::try_parse` raises from. A conformer writes its parser once, as
-`from_str_reason`, and has `from_str` call it with a local `ParseError`.
-Every builtin conformer also has `try_from_str`, which raises that
-reason; it joins this interface, in place of `from_str_reason`, once the
-compiler that builds this library accepts a panicking static
-requirement whose result names `Self`.
+`try_from_str` returns the value or raises a `ParseError` that says why
+and where. `string::parse` calls the first, `string::try_parse` the
+second.
 
 ### `FromStr.from_str`
 
@@ -235,10 +231,10 @@ requirement whose result names `Self`.
 static fn from_str(const s: string) -> Self?
 ```
 
-### `FromStr.from_str_reason`
+### `FromStr.try_from_str`
 
 ```kairo
-static fn from_str_reason(const s: string, @inout err: ParseError) -> Self?
+static fn try_from_str(const s: string) panic(ParseError) -> Self
 ```
 
 ## `ToString`

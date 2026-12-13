@@ -818,15 +818,6 @@ The value `s` spells, or null when it is not a float.
 extend F256
 ```
 
-### `F256.try_from_str`
-
-```kairo
-static fn try_from_str(const s: string) panic(ParseError) -> F256
-```
-
-The value `s` spells; raises a `ParseError` at the byte the parse
-stopped at when it is not a float (`Empty` for an empty `s`).
-
 ## `extend f256`
 
 ```kairo
@@ -1547,15 +1538,6 @@ The value `s` spells, or null when it is not a float.
 ```kairo
 extend F512
 ```
-
-### `F512.try_from_str`
-
-```kairo
-static fn try_from_str(const s: string) panic(ParseError) -> F512
-```
-
-The value `s` spells; raises a `ParseError` at the byte the parse
-stopped at when it is not a float (`Empty` for an empty `s`).
 
 ## `extend f512`
 

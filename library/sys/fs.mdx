@@ -214,7 +214,8 @@ inline fn open_at(dir: RawHandle, path: OsStr, opts: OpenOptions) panic(FsError!
 ```
 
 Opens `path`, taken under directory `dir` unless it is absolute. The
-handle is not inherited by a program the process starts later.
+handle is not inherited by a program the process starts later. A `dir`
+that is no directory, a pipe end among them, raises `NotADirectory`.
 
 ## `open`
 
@@ -250,7 +251,9 @@ What the file system records about `path`.
 inline fn handle_metadata(h: RawHandle) panic(FsError!) -> Metadata
 ```
 
-What the file system records about the open file `h`.
+What the file system records about the open file `h`. A pipe is
+`FileType::Other`; a pipe end of `sys::pipe` on WASI or with no OS
+holds 0 bytes, with no times and no permission bits.
 
 ## `exists`
 
@@ -285,6 +288,7 @@ inline fn seek(h: RawHandle, offset: i64, whence: Whence) panic(FsError!) -> u64
 ```
 
 Moves the position of `h` and returns the new one, counted from the start.
+A pipe has no position: `IoError` with kind `InvalidInput`.
 
 ## `set_len`
 
@@ -293,6 +297,7 @@ fn set_len(h: RawHandle, size: u64) panic(FsError!)
 ```
 
 Makes the file `h` exactly `size` bytes long: cut, or grown with zeros.
+A pipe raises `IoError` with kind `InvalidInput`.
 
 ## `sync_all`
 
@@ -301,7 +306,8 @@ fn sync_all(h: RawHandle) panic(FsError!)
 ```
 
 Waits until the contents and the metadata of `h` are on the device.
-On macOS this asks the drive to empty its own cache too.
+On macOS this asks the drive to empty its own cache too. A pipe raises
+`IoError` with kind `InvalidInput`.
 
 ## `sync_data`
 
@@ -310,7 +316,8 @@ fn sync_data(h: RawHandle) panic(FsError!)
 ```
 
 Waits until the contents of `h` are on the device; metadata that is not
-needed to read them back may wait.
+needed to read them back may wait. A pipe raises `IoError` with kind
+`InvalidInput`.
 
 ## `create_dir`
 
@@ -443,6 +450,8 @@ fn set_times(h: RawHandle, accessed: i64?, modified: i64?) panic(FsError!)
 Sets the access and modification times of the open file `h`, in
 nanoseconds since 1970-01-01 UTC. A null time is left as it is. Windows
 keeps 100 ns steps, so a time reads back rounded down to a multiple of 100.
+A pipe end of `sys::pipe` on WASI or with no OS keeps no times: nothing
+changes, as for a POSIX pipe.
 
 ## `LockKind`
 

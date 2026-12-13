@@ -145,8 +145,8 @@ inline fn read_at(h: RawHandle, @inout buf: [u8;], offset: u64) panic(FsError!) 
 
 Reads at `offset` without moving the handle's position; 0 at the end.
 Files only: a pipe or terminal raises `IoError` with kind `InvalidInput`.
-With no OS a console slot or a pipe end has no offsets: the call reads
-as `read` does.
+With no OS a console slot, and with no OS or on WASI a pipe end of
+`sys::pipe`, has no offsets: the call reads as `read` does.
 
 ## `write_at`
 
@@ -155,7 +155,8 @@ inline fn write_at(h: RawHandle, bytes: [const u8;], offset: u64) panic(FsError!
 ```
 
 Writes at `offset` without moving the handle's position. Files only.
-With no OS a console slot or a pipe end writes as `write` does.
+With no OS a console slot, and with no OS or on WASI a pipe end, writes
+as `write` does.
 
 ## `read_v`
 
