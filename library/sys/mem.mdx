@@ -17,6 +17,7 @@ committed, readable and writable, and the protection calls do nothing.
 
 | Name | Summary |
 | --- | --- |
+| [`STACK_SIZE`](#stack_size) | The stack size the toolchain gives the main thread and every thread it creates: 8 MiB on Linux, macOS, the BSDs and Windows, 1 MiB on WebAssembly. |
 | [`Access`](#access) | What a range of pages allows. |
 | [`page_size`](#page_size) | The size of a page, in bytes. |
 | [`granularity`](#granularity) | The alignment of what `reserve` and `map` return: the page size, except on Windows, where it is 64 KiB. |
@@ -27,6 +28,18 @@ committed, readable and writable, and the protection calls do nothing.
 | [`discard`](#discard) | Tells the OS the contents of `size` bytes at `addr` are no longer needed. |
 | [`release`](#release) | Releases a range `map` or `reserve` returned. |
 | [`protect`](#protect) | Changes what `size` committed bytes at `addr` allow. |
+
+## `STACK_SIZE`
+
+```kairo
+eval STACK_SIZE: usize
+```
+
+The stack size the toolchain gives the main thread and every thread
+it creates: 8 MiB on Linux, macOS, the BSDs and Windows, 1 MiB on
+WebAssembly.
+
+Available where `defined!(__linux__) || defined!(__APPLE__) || defined!(__FreeBSD__) || defined!(__NetBSD__) || defined!(_WIN32) || defined!(__wasm__)`.
 
 ## `Access`
 

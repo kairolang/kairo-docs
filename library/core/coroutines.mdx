@@ -29,7 +29,8 @@ struct <T> Future
 
 The result type of `spawn f()`: a handle to a value of type `T` that is still being computed.
 
-Layout only for now: `state` points at the task's shared state.
+Layout only for now: `state` is a raw pointer to the task's shared state, which the runtime
+owns.
 
 ## `YieldPromise`
 
@@ -45,10 +46,12 @@ and the coroutine machinery call the other members; user code does not.
 ### `YieldPromise.cur`
 
 ```kairo
-var cur: *T
+var cur: unsafe *T
 ```
 
 The address of the most recently yielded value; valid until the generator resumes.
+
+Raw: it points into the suspended frame, and it is null until the first `yield`.
 
 ### `YieldPromise.get_return_object`
 
@@ -223,10 +226,12 @@ coroutine machinery call the members; user code does not.
 ### `PanicYieldPromise.cur`
 
 ```kairo
-var cur: *T
+var cur: unsafe *T
 ```
 
 The address of the most recently yielded value; valid until the generator resumes.
+
+Raw: it points into the suspended frame, and it is null until the first `yield`.
 
 ### `PanicYieldPromise.err`
 

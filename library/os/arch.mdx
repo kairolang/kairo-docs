@@ -22,7 +22,7 @@ The family exists on every target; each area only when compiling for its archite
 | Area | Constants | Functions and types |
 | --- | --- | --- |
 | `arm` | 0 | 3 |
-| `cpu` | 0 | 11 |
+| `cpu` | 0 | 12 |
 | `thread` | 6 | 17 |
 | `x86` | 0 | 14 |
 
@@ -96,6 +96,14 @@ inline fn counter() -> u64
 
 The time CSR, in ticks of the platform's timebase.
 
+### `counter`
+
+```kairo
+inline fn counter() -> u64
+```
+
+The stable counter (RDTIME.D).
+
 ### `memory_grow`
 
 ```kairo
@@ -156,8 +164,8 @@ inline fn create(
 
 Starts `entry(arg)` on a new thread with a stack of at least `stack`
 bytes (0: the default, 128 KiB; else at least `min_stack()`, rounded
-to 4 KiB). Null when the thread's memory cannot be had. The first call
-starts the scheduler.
+to 4 KiB; in 16-bit code 2 KiB, 1 KiB and 16 bytes). Null when the
+thread's memory cannot be had. The first call starts the scheduler.
 
 ### `join`
 
@@ -214,7 +222,9 @@ The smallest stack `create` gives: 64 KiB.
 inline fn sleep_ns(ns: u64)
 ```
 
-Blocks the calling thread for at least `ns` nanoseconds.
+Blocks the calling thread for at least `ns` nanoseconds. In 16-bit
+code before the first `create` there is no scheduler to block in and
+it returns at once: sys::time spins on the counter there.
 
 ### `wait`
 

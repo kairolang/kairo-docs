@@ -36,11 +36,14 @@ var s = b.view()
 ### `FmtBuf.data`
 
 ```kairo
-var data: *u8
+var data: unsafe *u8
 ```
 
 Pointer to the bytes: the inline storage until the first spill, then the heap block. Null
 after `finish()`.
+
+Raw: it points into this object, or at a block this buffer frees or hands to a `string` by
+hand.
 
 ### `FmtBuf.len`
 

@@ -220,8 +220,8 @@ struct BigInt
 The arbitrary-precision integer lang item. Layout only: no operations are declared in
 builtin yet.
 
-Fields: `limbs` points at the 64-bit limbs of the magnitude, `len` counts them, and `neg`
-is the sign flag.
+Fields: `limbs` points at the 64-bit limbs of the magnitude (null only when `len` is 0),
+`len` counts them, and `neg` is the sign flag.
 
 ## `F256`
 
