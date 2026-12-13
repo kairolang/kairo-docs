@@ -125,7 +125,7 @@ The start code of a 16-bit program walks the same map once, before `main`, and g
 
 ## `int16`
 
-`read_key` waits for a key and returns its scan code in the high byte and its character in the low byte. `peek_key` returns the next key without removing it, or 0 when none waits. `shift_flags` returns the shift state (`SHIFT_CTRL`, `SHIFT_ALT`, `SHIFT_CAPS_LOCK`).
+`read_key` waits for a key and returns its scan code in the high byte and its character in the low byte. `peek_key` returns the next key without removing it, or 0 when none waits. `shift_flags` returns the shift state (`SHIFT_CTRL`, `SHIFT_ALT`, `SHIFT_CAPS_LOCK`). While threads run, `read_key` polls for the key and lets the other threads run in between.
 
 ## `int1a`
 

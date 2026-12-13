@@ -103,7 +103,7 @@ The standard library (`std`) is not available on these targets.
 
 ## Threads
 
-On x86, threads run on every core. Before `ExitBootServices` the other cores are lent by the firmware's multiprocessor services; after it, and in an image with no firmware, they are started with an INIT and SIPI sequence. The boot core of an `x86_64` image is preempted by a timer. On `aarch64` and `riscv64`, threads run on the boot core only.
+Threads run on every core, on every UEFI architecture. On x86, before `ExitBootServices` the other cores are lent by the firmware's multiprocessor services; after it, and in an image with no firmware, they are started with an INIT and SIPI sequence. On `aarch64` and `riscv64` the other cores are started through PSCI and the SBI hart state calls, and on `loongarch64` every core runs threads too. Each core's timer preempts the thread on it. On `x86_64` the thread stacks have guard pages, where `sys` owns the page tables. A thread's stack overflow reaches the program's `@signal_handler` or `@crash_handler` like a CPU fault (see [Program handlers](/docs/language/attributes-builtin/#program-handlers)).
 
 ## Time
 
