@@ -8,6 +8,35 @@ order: 3
 
 The language reference describes Kairo as designed. This page lists where the compiler, version %RELEASE%, falls short of it. Each entry is removed when the gap closes.
 
+## The 1.0 surface
+
+Every feature in the language reference is part of Kairo 1.0. This table gives each one a state:
+
+- **Stable**: compiled and covered by the test suite, and described by the reference as written. The gaps that remain inside a stable feature are the entries further down this page.
+- **Experimental**: compiled and tested, and its interface or behaviour may still change before 1.0.
+- **Planned**: in the reference and in the 1.0 scope, and not compiled yet. Using it is a compile error that says so.
+
+| Feature | State | Notes |
+|---|---|---|
+| [Primitives](/docs/language/primitives/), [pointers](/docs/language/pointers/), [nullables](/docs/language/nullables/), [structs](/docs/language/structures/), [classes](/docs/language/classes/), [enums](/docs/language/enums/) and [unions](/docs/language/unions/) | Stable | Classes use the copy and move model |
+| [Move checking](/docs/language/moves/) | Stable | Using a moved-from value is an error |
+| [Collections](/docs/language/collections/): arrays, slices, vectors, maps and sets | Stable | |
+| [Generics](/docs/language/generics/), [`requires` clauses](/docs/language/requires/), [interfaces](/docs/language/interfaces/) with set algebra (`derives (A + B) - C`) and [conditional extensions](/docs/language/extends/) | Stable | Interfaces dispatch statically |
+| [`where` guards](/docs/language/where/), [operator overloading](/docs/language/operator-overloading/) and [pattern matching](/docs/language/pattern-matching/) | Stable | |
+| [Panics](/docs/language/panic/), [closures](/docs/language/closures/) and [generators](/docs/language/functions-generators/) | Stable | |
+| [`eval`](/docs/language/eval/), `eval if`, `eval for` and `eval assert` | Stable | |
+| [Token macros](/docs/language/macros/), [modules](/docs/language/modules/) and [imports](/docs/language/imports/) | Stable | |
+| [C and C++ interop](/docs/language/c-cpp/) in both directions, and `kcc` | Stable | |
+| [Allocators](/docs/language/allocators/) and the global allocator | Stable | |
+| [Variadic enums](/docs/language/enums-adt/#variadic-enums) and [generic variadic functions](/docs/language/functions-parameters/#generic-variadic-functions) | Experimental | Writing a pack's types as generic arguments is not accepted yet |
+| [Lane vectors](/docs/language/lane-vectors/) and `@target` | Experimental | The gaps are listed on this page |
+| [`std::sys`](/docs/library/sys/) | Experimental | A preview: its API may still change |
+| UEFI, BIOS and bare-metal x86 targets, and `wasm32-wasip2` | Experimental | Tested by booting or running them; see the target notes below |
+| [Tether](/docs/language/tether/), the lifetime and memory-safety analysis | Planned | Move checking is already in place |
+| Virtual interfaces (calls through `*Iface`) | Planned | |
+| `await`, `spawn` and `thread` | Planned | An `async` function compiles as an ordinary one |
+| [Attribute macros](/docs/language/attributes/#defining-attributes) | Planned | The definition parses; a use is SC116E |
+
 ## What %RELEASE% is
 
 %RELEASE% is a self-hosted release. The compiler (Stage 1) is written in Kairo and has built itself since 2026-11-06; the C++ transpiler it was bootstrapped from (Stage 0) is retired. The test suite is 3,910 lit tests. %RELEASE% ships with one known failure, a vector lifecycle test. 53 more are expected failures that name the feature they wait on. Only x86_64 Linux is covered by the suite; prebuilt packages exist for 14 hosts: Linux, Windows, FreeBSD, NetBSD and macOS ([Installation](/docs/install/)).
