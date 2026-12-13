@@ -780,7 +780,7 @@ The exported function must have a C signature:
 |---|---|
 | SC143E | on anything but a free function (a method, a static member, a variable), on a function with no body, on `main` |
 | SC144E | `name` is not one plain string literal, is not a C identifier (the fix-it offers one), or begins with `__kairo_`; or a second `@export` on one function |
-| SC369E | the function is generic, `eval` or `async`, can panic, or has a parameter or result that is not a C type |
+| SC369E | the function is generic, `eval` or `async`, can panic, or has a parameter or result that is not a C type or is zero-sized |
 | SC370E | another `@export` in the same file has the same name, or an `ffi "c"` function the file defines already has it |
 
 An `ffi "c"` function the file defines already has its own name as its C symbol; `@export` with that same name only adds the WebAssembly export. The same name exported from two files is a duplicate-symbol error at the link.

@@ -1814,7 +1814,7 @@ A use of an arena class's field from outside its methods is allowed when the inn
 
 ### SC369E: a function that cannot be exported with a C name
 
-`generic function 'f' cannot be exported: ...` / `parameter 's' of 'greet' has type 'string', which is not a C type` / `'f' returns '[i32]', which is not a C type` / `parameter 'x' of 'f' is passed @inout, as a C++ reference, which C has no type for; take a pointer instead`. An [`@export("name")`](/docs/language/attributes-builtin/#export) function is also a C function, so it cannot be generic, `eval` or `async`, or able to panic, and every parameter and its result must be a C type passed by value: `bool`, an integer of at most 64 bits, `f32`, `f64`, a pointer, an `unsafe fn` pointer or a plain enum. A note points at the attribute.
+`generic function 'f' cannot be exported: ...` / `parameter 's' of 'greet' has type 'string', which is not a C type` / `'f' returns '[i32]', which is not a C type` / `parameter 'x' of 'f' is passed @inout, as a C++ reference, which C has no type for; take a pointer instead`. An [`@export("name")`](/docs/language/attributes-builtin/#export) function is also a C function, so it cannot be generic, `eval` or `async`, or able to panic, and every parameter and its result must be a C type passed by value: `bool`, an integer of at most 64 bits, `f32`, `f64`, a pointer, an `unsafe fn` pointer or a plain enum. A zero-sized parameter or result (`void` as a parameter, a record with no fields) is an error too: C has no zero-sized type both sides agree on, so pass a pointer or leave it out. A note points at the attribute.
 
 ### SC370E: two functions define one C symbol
 
@@ -2361,6 +2361,35 @@ A [lane vector](/docs/language/lane-vectors/#operators) takes another operand of
 `p == &null` and `p != &null` where `p` is a safe `*T` (or `*const T`), with the `&null` on either side: a safe pointer never holds `&null`, so the test is always false (`==`) or always true (`!=`). A note points at the declaration of the pointer, where the fix-it adds `?` to a local, a parameter, a field or a function's return type.
 
 **Fix:** declare the pointer `*T?` when it may really be absent, and test it with `p?` or `p == &null`; delete the test when it never is. A pointer from C or C++ that has to be tested without a null check is cast first: `unsafe (p as unsafe *T) == &null`. Not reported: a `*T?`, an `unsafe *T`, an operand whose type depends on a generic parameter, and code in the standard and builtin libraries. `-Wno-nonnull-compare` or `-A SC403` turns the warning off. See [Safe pointers](/docs/language/pointers/#non-null-guarantee).
+
+
+### SC404E: a pointer difference over a zero-sized type
+
+`a pointer difference counts pointees, and 'unsafe *Marker' points to a zero-sized type, whose pointees all fit in no bytes: the count is unknowable; keep a count of the elements instead`. `p - q` divides the byte distance by the size of the pointee, and a zero-sized pointee has size 0. A generic function is checked once per instance. `p + n` and `p[i]` stay legal.
+
+```kairo
+struct Marker { }
+
+fn count(first: unsafe *Marker, last: unsafe *Marker) -> isize {
+    return unsafe (last - first)   // SC404E
+}
+```
+
+**Fix:** keep the number of elements beside the pointer; a slice does.
+
+### SC405W: an address comparison of two zero-sized objects
+
+`'&a == &b' may or may not be true and is unspecified: 'a' and 'b' are zero-sized, so they may share an address`. Either answer is correct, and it can differ between builds. Two fields of one record and two elements of one array are not reported.
+
+```kairo
+struct Marker { }
+
+fn same() -> bool {
+    var a: Marker
+    var b: Marker
+    return &a == &b   // SC405W
+}
+```
 
 ### SC182E: a value that cannot be copied or moved out
 

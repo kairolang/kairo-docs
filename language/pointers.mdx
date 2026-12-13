@@ -216,6 +216,8 @@ var distance = q - p              // 10 (pointer difference in units of sizeof i
 
 Out-of-bounds access through raw pointer arithmetic is undefined behavior.
 
+The difference of two pointers to a zero-sized type, such as `void` or a record with no fields, is an error ([SC404E](/docs/language/diagnostics/#sc404e-a-pointer-difference-over-a-zero-sized-type)): every element sits at one address, so no count can be read from two. `p + n` and `p[i]` stay legal.
+
 ---
 
 ## Array-Style Indexing
@@ -345,6 +347,8 @@ p == r    // true: same address
 ```
 
 `===` needs at least one nullable operand; on two `*T` it is an error. To compare what two `*T` point to, dereference them: `*x == *y`. For raw pointers (`unsafe *T`), use `==` for address comparison and dereference manually after a null check.
+
+Two zero-sized variables may share an address, so `&a == &b` for two of them is unspecified and warns ([SC405W](/docs/language/diagnostics/#sc405w-an-address-comparison-of-two-zero-sized-objects)). Two fields of one record, and two elements of one array, are not reported.
 
 See [Operators](/docs/language/operators/#comparison) for the full comparison model.
 
