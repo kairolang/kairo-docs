@@ -282,6 +282,8 @@ Some Clang options change the code Kairo generates as well, and these reach Kair
 
 A `kcc` link with no Kairo code (no `.k` input, no `#include` of a `.k`, no Kairo object) is linked exactly as clang links it, without the Kairo runtime, except that an ELF executable linked with no start code, no C library and no shared library (`-nostdlib`) links static and names no dynamic linker; `--dynamic-linker=<path>` or a library to link (`-l...`) keeps a dynamic link.
 
+A `-nostdlib` or `-nostartfiles` executable names no entry, as clang's does: the linker's default (`_start`) is the entry, and `-e <symbol>` names another. Kairo code in such an executable enters at `_start`.
+
 ## See also
 
 - [C & C++ Interoperability](/docs/language/c-cpp/)

@@ -348,6 +348,8 @@ import tree::*          // Node arrives too, through tree's pub import
 
 A cycle compiles with a warning, [R058W](/docs/language/diagnostics/#r058w-import-cycle), on the import that closes it. The warning names the cycle and suggests moving the shared declarations into a third module. A file that imports itself gets the same warning, with a fix-it removing the import, since a file always sees its own declarations. `-fno-import-cycles` turns every cycle into the error R058E. See [Circular Dependencies](/docs/language/modules/#circular-dependencies).
 
+Every import that lies on a cycle is on at least one reported cycle: an import no earlier report passes through gets a report of its own, at that import, along the shortest cycle through it.
+
 Macros cross a cycle the same way declarations do: a macro that a file of the cycle defines, or re-exports with `pub import`, is known to every file of the cycle and to its importers, at any thread count.
 
 ## Import Reference
