@@ -300,7 +300,7 @@ See [Imports](/docs/language/imports/) for import syntax and the `pub import` pa
 
 ## Circular Dependencies
 
-Modules may import each other in a cycle: `a` imports `b` and `b` imports `a`, a longer chain, or a file that imports itself. A cycle compiles: every file on it sees the others' declarations and macros, functions may call each other across it, and a `pub import` on a cycle re-exports through it. The compiler warns on each cycle ([R058W](/docs/language/diagnostics/#r058w-import-cycle)), because a cycle hinders maintainability: no module on it can be read, built or tested without the others.
+Modules may import each other in a cycle: `a` imports `b` and `b` imports `a`, a longer chain, or a file that imports itself. A cycle compiles: every file on it sees the others' declarations and macros, functions may call each other across it, and a `pub import` on a cycle re-exports through it. The compiler warns on each cycle ([R058W](/docs/language/diagnostics/#r058w-import-cycle)), because a cycle hinders maintainability: no module on it can be read, built or tested without the others. Files that import each other in several ways get one warning for each import that no reported cycle already passes through.
 
 ```kairo
 // a.k
