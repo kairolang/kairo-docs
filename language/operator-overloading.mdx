@@ -281,6 +281,8 @@ var q: unsafe *const c_char = s            // fine: s lives on
 use(CStr("hi"))                            // fine: an argument
 ```
 
+A borrowed view made by an `@implicit op as` (a slice, `cxx::std::string_view`, `cxx::std::span`) follows the pointer rule: made from a temporary with a destructor it may be passed as an argument but not stored; bind the temporary to a `var` first.
+
 An `op as` may also be declared in an [extension](/docs/language/extends/#what-extends-can-add). Declaring the same conversion in the type's body and in an extension the file sees is an error at the use (SC340E).
 
 #### Member lookup through one conversion
