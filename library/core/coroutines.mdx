@@ -14,7 +14,7 @@ Generators, futures and suspension.
 | Name | Summary |
 | --- | --- |
 | [`Future`](#future) | The result type of `spawn f()`: a handle to a value of type `T` that is still being computed. |
-| [`YieldPromise`](#yieldpromise) | The coroutine promise behind a generator: C++ coroutine plumbing for `Yield<T>`. |
+| [`YieldPromise`](#yieldpromise) | The coroutine promise behind a generator: coroutine plumbing for `Yield<T>`. |
 | [`Yield`](#yield) | The handle a generator function returns: the `Yield` lang item, the target of `yield`. |
 | [`PanicGiven`](#panicgiven) | What a generator that may panic gives for its last suspension: the address of its error. |
 | [`PanicYieldPromise`](#panicyieldpromise) | The coroutine promise behind a generator that may panic: `YieldPromise` with a place for the error. |
@@ -37,10 +37,10 @@ Layout only for now: `state` points at the task's shared state.
 class <T> YieldPromise
 ```
 
-The coroutine promise behind a generator: C++ coroutine plumbing for `Yield<T>`.
+The coroutine promise behind a generator: coroutine plumbing for `Yield<T>`.
 
 `yield v` is lowered to `yield_value`, which records the address of `v` in `cur`. The compiler
-and clang's coroutine machinery call the other members; user code does not.
+and the coroutine machinery call the other members; user code does not.
 
 ### `YieldPromise.cur`
 
@@ -66,10 +66,10 @@ static inline fn get_return_object_on_allocation_failure() -> Yield<T>
 
 What a generator returns when its frame cannot be allocated: it traps.
 
-Its presence is what matters. With it declared, clang allocates the
-frame through the non-throwing `operator new` and tests the result,
-where otherwise it calls the throwing one, which in a function that
-cannot unwind needs a landing pad and pulls the C++ exception runtime
+Its presence is what matters. With it declared, the frame is allocated
+through the non-throwing allocator and the result tested,
+where otherwise the throwing one is called, which in a function that
+cannot unwind needs a landing pad and pulls the exception runtime
 into every program that holds a generator.
 
 ### `YieldPromise.initial_suspend`
@@ -149,7 +149,7 @@ See `YieldPromise`.
 type promise_type = YieldPromise<T>
 ```
 
-The promise type clang's coroutine machinery looks up.
+The promise type the coroutine machinery looks up.
 
 ### `Yield.Yield`
 
@@ -169,7 +169,7 @@ Resumes the generator to its next `yield`. Returns false once the body has finis
 when
 `current()` holds a new value.
 
-\*\*Note:\*\* Resuming a finished generator is undefined in clang's coroutine model; stop at the
+\*\*Note:\*\* Resuming a finished generator is undefined in the coroutine model; stop at the
 first false.
 
 ### `Yield.current`
@@ -217,7 +217,7 @@ error.
 
 `E...` are the error types of the generator's panic set. A `panic` in the body is lowered to
 a last `yield_value` of a `PanicGiven`, which records the address of the error in `err`; the
-compiler moves it out through `PanicYield::take_error_address`. The compiler and clang's
+compiler moves it out through `PanicYield::take_error_address`. The compiler and the
 coroutine machinery call the members; user code does not.
 
 ### `PanicYieldPromise.cur`
@@ -341,7 +341,7 @@ See `PanicYieldPromise`.
 type promise_type = PanicYieldPromise<T, E...>
 ```
 
-The promise type clang's coroutine machinery looks up.
+The promise type the coroutine machinery looks up.
 
 ### `PanicYield.PanicYield`
 
@@ -407,8 +407,8 @@ class Suspend
 The awaiter every suspension point uses: it always suspends and does nothing on suspend or
 resume.
 
-clang requires the awaiter of `final_suspend` to be non-throwing in all three calls, so all
-three are marked `@no_unwind`.
+The awaiter of `final_suspend` must be non-throwing in all three calls, so all three are
+marked `@no_unwind`.
 
 ### `Suspend.await_ready`
 
