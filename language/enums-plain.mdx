@@ -73,7 +73,7 @@ A combination no variant names (`Read | Execute`, 5 above) is not a value of a [
 
 ## Underlying Type
 
-The default underlying type is `u32`. The compiler promotes to a wider unsigned integer if the number of variants exceeds what `u32` can represent, though a warning is emitted for enums exceeding 2^32 variants.
+The default underlying type is `u32`. A variant whose value does not fit it is [SC128E](/docs/language/diagnostics/#sc128e-an-enum-discriminant-does-not-evaluate-or-does-not-fit), and the note names the type to write after `derives` (`enum Big derives u64 { ... }`). The type is never widened by itself.
 
 Specify an explicit underlying type with `derives` followed by an integer type:
 
