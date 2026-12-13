@@ -29,7 +29,7 @@ show("hi")      // "value: hi"
 
 A generic type at a dependent argument is not opaque: a `match` on a `Rep<T>` names `Rep`'s variants, and `==` on two `Rep<T>` compares their variants, as for any [ADT](/docs/language/enums-adt/).
 
-**Implicit capabilities.** Every type parameter may be destroyed and moved without saying so. An instance whose argument cannot be destroyed is an error at its use when the body holds a `T` by value (a local, a by-value parameter, a return or a temporary), or when `@create` builds a record whose `T` field is one. A type of NON_TRANSFER category is an error at the instantiation site. The error names the generic's implicit requirement, not a line inside its body. (Opt-out syntax: TBD.)
+**Implicit capabilities.** Every type parameter may be destroyed and moved without saying so. An instance whose argument cannot be destroyed is an error at its use when the body holds a `T` by value (a local, a by-value parameter, a return or a temporary), or when `@create` builds a record whose `T` field is one. An instance whose argument is of NON_TRANSFER category is an error at its use when the generic takes or returns a `T` by value, or initializes a local or field of type `T` from an existing value; a `T` built in place is never moved, and a record holding one by value cannot itself be moved. The error names the generic's implicit requirement, not a line inside its body. (Opt-out syntax: TBD.)
 
 Two kinds of bounds exist:
 
