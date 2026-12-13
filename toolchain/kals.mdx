@@ -58,12 +58,15 @@ Other modifiers kals sends:
 | `pointer` | the `&` of an argument bound to a pointer parameter; with `unsafe` for `unsafe *T` (a C++ `T*`), with `readonly` for `*const T` (both for a C++ `const T*`) |
 | `deprecated` | a use of a `@deprecated` declaration |
 | `mutable` | a `var` binding and its uses |
-| `constant` | a `const` or `eval` binding |
+| `constant` | an `eval` binding or field |
+| `static` | a `static` variable or field |
+| `global` | a variable or constant at file or module scope that is not `static`, `thread` or `eval` (a `const` also carries `readonly`) |
+| `threadLocal` | a `thread` variable or field, never also `static` |
 | `panics` | a call to a function declared `panic`; sent only when `highlightPanics` is on |
 
 A macro name and its `!` are one token of the standard `macro` type: an invocation (`double!(5)`, `greeting!`, `lib::twice!(2)`), a definition's name (with `declaration`), and a macro imported by name. A builtin macro such as `stringify!` or `file!` also carries `defaultLibrary`. This comes from the raw text, so it stays the same while a line does not parse.
 
-The editor extensions draw them the same way: `overloaded` underlined, `dispatched` underlined and italic, `extension` and `ffi` italic, `unsafe` bold, `mutates` bold, `deprecated` struck through, constants in the enum-member colour, macros in amber, and `panics` with a dotted underline where the editor can draw one (Neovim; not VS Code).
+The editor extensions draw them the same way: `overloaded` underlined, `dispatched` underlined and italic, `extension` and `ffi` italic, `unsafe` bold, `mutates` bold, `deprecated` struck through, `constant`, `static`, `global` and `threadLocal` in teal, rose, coral and lime (enum members keep the theme colour), macros in amber, and `panics` with a dotted underline where the editor can draw one (Neovim; not VS Code).
 
 The `&` of a call argument is bold and coloured by the parameter it binds to, so a call site shows what the call can do with the argument:
 
