@@ -17,6 +17,8 @@ Range types and the Ordering enum.
 | [`ElemRange`](#elemrange) | A foreign contiguous run of `T`: a pointer to the first element and a count. |
 | [`Range`](#range) | A bounded range: `a..b` (exclusive end) and `a..=b` (inclusive end). |
 | [`extend Range<T>`](#extend-ranget) |  |
+| [`Step`](#step) | What a range steps through: `a..b` and `a..=b` over any type that meets it. |
+| [`extend char impl Step<char>`](#extend-char-impl-stepchar) | Steps to the next value (prefix increment). |
 | [`RangeFrom`](#rangefrom) | A range with no end: `a..`, or `..` as `begin: 0` (a `RangeFrom<usize>`). |
 | [`RangeTo`](#rangeto) | A range with no start: `..b` or `..=b`. |
 
@@ -75,8 +77,8 @@ struct <T> Range
 
 A bounded range: `a..b` (exclusive end) and `a..=b` (inclusive end).
 
-Field order is evaluation order: RangeLowering builds a range as a designated initializer, which
-evaluates in declaration order, so `f()..g()` runs `f` first. Keep `begin` before
+Field order is evaluation order: `a..b` builds the range by naming its fields, which are
+evaluated in declaration order, so `f()..g()` runs `f` first. Keep `begin` before
 `end`. A `for` loop over a range is lowered to a counting loop directly and never builds one.
 
 **Example**
@@ -104,6 +106,46 @@ fn op in (const self, const x: T) -> bool
 `x in a..b` and `x in a..=b`: `a <= x`, and `x < b` (`x <= b` when
 inclusive). Only compares, never steps, so `a..a` and a range with
 `b < a` hold nothing, `a..=a` holds `a`, and `T` needs no `++`.
+
+## `Step`
+
+```kairo
+interface <T> Step
+```
+
+What a range steps through: `a..b` and `a..=b` over any type that
+meets it. Structural, so a type needs no `impl Step`; every integer type
+and `char` meet it through the extends below.
+
+### `Step.op l++`
+
+```kairo
+fn op l++ (self) -> Self
+```
+
+Steps to the next value (prefix increment).
+
+### `Step.op ==`
+
+```kairo
+fn op == (const self, const other: T) -> bool
+```
+
+## `extend char impl Step<char>`
+
+```kairo
+extend char impl Step<char>
+```
+
+Steps to the next value (prefix increment).
+
+### `char.op l++`
+
+```kairo
+inline fn op l++ (self) -> char
+```
+
+Steps to the next value (prefix increment).
 
 ## `RangeFrom`
 
