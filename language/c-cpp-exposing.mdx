@@ -140,6 +140,7 @@ A module that defines nothing (only comments, or only [`pub import` re-exports](
 | `x: i32`, `x: f64`, `x: usize` | `std::int32_t`, `double`, `std::size_t` |
 | `p: *T` | `T*` |
 | `x: T?` | `::builtin::Null<T>` (see [Nullables Across the Boundary](#nullables-across-the-boundary)) |
+| `[i32; 2]` as a template argument or pointee (`Box<[i32; 2]>`, `*[i32; 2]`) | `::__kairo_arr<std::int32_t, 2>`: a record that holds `std::int32_t v[2]`, has the array's size, alignment and layout, converts implicitly from `std::int32_t[2]`, binds to `const std::int32_t (&)[2]`, decays to `std::int32_t*` and indexes. A top-level local, field or parameter is a raw `std::int32_t[2]`; an imported C++ template's argument stays the raw array |
 | `null` | `::builtin::null` |
 | `@inout x: T`, `@move x: T` | `T&`, `T&&` |
 | `type Name = T` inside a class | `using Name = T;` member, under the same access level |
@@ -149,6 +150,8 @@ A module that defines nothing (only comments, or only [`pub import` re-exports](
 | `ffi "c" fn apply(f: fn(i32) -> i32, x: i32) -> i32` | `extern "C" std::int32_t apply(std::int32_t (*f)(std::int32_t), std::int32_t x)` |
 
 An `ffi "c"` function's `fn` parameters and result are raw function pointers whether or not they are written `unsafe fn`, because C passes and expects a plain function pointer. A Kairo caller can pass a named function or a closure that captures nothing; passing a capturing closure is a compile error.
+
+A struct or class that declares no constructor and has a field that may stay unset (a `bool`, a mask, a safe pointer `*T`, or a record or an array of these) has no default constructor in C++. Build it with the constructor that takes each such field, a base that may stay unset first and whole. A generic record whose argument alone leaves a field unset, and a C-linkage struct, keep the default constructor.
 
 ### C names: `@export`
 

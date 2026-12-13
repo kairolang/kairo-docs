@@ -639,7 +639,7 @@ These are the [panic](/docs/language/panic/) effect checks: every error a call o
 
 ### SC179E: a variable used before it is initialized
 
-`'ok' is used before it is initialized on every path` / `'n' is declared without an initializer, and 'bool' has no zero state: a default would have to guess true or false; Kairo has no uninitialized variables`. A variable declared without an initializer starts from its type's default. A local whose type has none (`bool`, an enum with payloads, a record with no default constructor, an array of these) may be assigned later, and holds no object until a whole assignment builds it. Reading it, passing it, capturing it or writing part of it on a path that has not assigned it is this error at that use, with a note at the declaration. A local that nothing assigns is allowed; only a use of it is this error. At the declaration it is this error for a static, a global, a `const`, the variable of a C-style `for`, a local of a constructor, of an `eval`, `async` or `finally` body or of a script's top-level statements, a local assigned inside a `finally` body, and a fixed-size array that a later statement assigns.
+`'ok' is used before it is initialized on every path` / `'n' is declared without an initializer, and 'bool' has no zero state: a default would have to guess true or false; Kairo has no uninitialized variables`. A variable declared without an initializer starts from its type's default. A local whose type has none (`bool`, an enum with payloads, a record with no default constructor, an array of these) may be assigned later, and holds no object until a whole assignment builds it. Reading it, passing it, capturing it or writing part of it on a path that has not assigned it is this error at that use, with a note at the declaration. A local that nothing assigns is allowed; only a use of it is this error. At the declaration it is this error for a static, a global, a `const`, the variable of a C-style `for`, a local of a constructor, of an `eval`, `async` or `finally` body or of a script's top-level statements, a local assigned inside a `finally` body, and a fixed-size array that a later statement assigns. A field of a record with no constructor that braces, `R()` or `var r: R` left unset follows the same rule: reading the field, or the record, before it is set is this error.
 
 **Fix:** give the variable an initializer, or assign it on every path before it is used. See [Default Initialization](/docs/language/variables/#default-initialization).
 
@@ -1820,11 +1820,11 @@ A use of an arena class's field from outside its methods is allowed when the inn
 
 `'render' is already the C name of 'render_table'; two functions cannot define one C symbol`. Two `@export` attributes in one file give the same name, or one gives the name of an `ffi "c"` function the file defines. A note points at the first. The same name exported from two files is a duplicate symbol at the link.
 
-### SC371E: a field of a record with no constructor has no default
+### SC371E: a field of a record with no constructor has no default and no value to assume
 
-`'Flag' declares no constructor, so field 'on' needs a default, and 'bool' has no zero state: a default would have to guess true or false`. A struct or class that declares no constructor is built by its implicit default constructor or by braces, and either way a field with no initializer starts from its type's default. A field of `bool`, an enum with payloads, a record without a default constructor, or an array of these is an error at the record, once per field, with a note at the field. Using the record is not a second error. A `const` field and a field whose type is a generic parameter are not this error.
+`'Holder' declares no constructor, so field 'mode' needs a default, and 'Mode' is an enum with payloads, so no variant is its default`. A field of an enum with payloads, a record without a default constructor, or an array of these is the error. A `bool`, a mask or a safe pointer field is not: it stays unset until it is set (SC179E at a read before). A struct or class that declares no constructor is built by its implicit default constructor or by braces, and either way a field with no initializer starts from its type's default. A field of `bool`, an enum with payloads, a record without a default constructor, or an array of these is an error at the record, once per field, with a note at the field. Using the record is not a second error. A `const` field and a field whose type is a generic parameter are not this error.
 
-**Fix:** give the field an initializer (the fix-it writes `= false` for a `bool`), or, in a class, declare a constructor that sets it. See [Default Initialization](/docs/language/variables/#default-initialization).
+**Fix:** give the field an initializer, or, in a class, declare a constructor that sets it. See [Default Initialization](/docs/language/variables/#default-initialization).
 
 ### SC372E: an allocation count that is not an integer
 
@@ -2355,6 +2355,12 @@ A [lane vector](/docs/language/lane-vectors/#operators) takes another operand of
 ### SC402E: a reserved lane name
 
 `'__builtin_f32x8' is a compiler builtin and cannot be declared`. Every `__builtin_<lane>x<N>` type spelling and every `__builtin_simd_` name is reserved in every file. The reserved prefix of SC017E is a different rule.
+
+### SC403W: a safe pointer compared with &null
+
+`p == &null` and `p != &null` where `p` is a safe `*T` (or `*const T`), with the `&null` on either side: a safe pointer never holds `&null`, so the test is always false (`==`) or always true (`!=`). A note points at the declaration of the pointer, where the fix-it adds `?` to a local, a parameter, a field or a function's return type.
+
+**Fix:** declare the pointer `*T?` when it may really be absent, and test it with `p?` or `p == &null`; delete the test when it never is. A pointer from C or C++ that has to be tested without a null check is cast first: `unsafe (p as unsafe *T) == &null`. Not reported: a `*T?`, an `unsafe *T`, an operand whose type depends on a generic parameter, and code in the standard and builtin libraries. `-Wno-nonnull-compare` or `-A SC403` turns the warning off. See [Safe pointers](/docs/language/pointers/#non-null-guarantee).
 
 ### SC182E: a value that cannot be copied or moved out
 

@@ -34,6 +34,8 @@ var p: *i32 = &x      // ok: p is guaranteed valid
 *p = 100              // no null check needed
 ```
 
+Comparing a `*T` with `&null` has a fixed answer, so the compiler warns ([SC403W](/docs/language/diagnostics/#sc403w-a-safe-pointer-compared-with-null)) and offers to make the declaration `*T?`. A `*T` has no default value: declare it with a value, assign it before reading it, or set the field in every constructor.
+
 If you need a pointer that might be absent, use `*T?`, a nullable pointer (see [Pointers and Nullable Types](#pointers-and-nullable-types)):
 
 ```kairo

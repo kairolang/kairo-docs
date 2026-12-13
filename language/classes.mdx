@@ -223,7 +223,7 @@ If a `const` member has an initializer at the declaration site, it cannot be rea
 
 ### Fields without a default
 
-A field with no initializer whose type has no default value (`bool`, an [enum with payloads](/docs/language/enums-adt/), a class with no default constructor, or an array of any of these; see [Variables](/docs/language/variables/#default-initialization)) must be initialized by every constructor, like a `const` member. A class that declares no constructor cannot have such a field: it is an error at the class, and the field needs an initializer. The constructor's first write of the whole field is its initialization; later writes are ordinary assignments:
+A field with no initializer whose type has no default value (`bool`, a mask, a safe pointer `*T`, an [enum with payloads](/docs/language/enums-adt/), a class with no default constructor, or an array of any of these; see [Variables](/docs/language/variables/#default-initialization)) must be initialized by every constructor, like a `const` member. In a class that declares no constructor, a `bool`, mask or safe pointer field with no initializer stays unset until it is set, and reading it before that is an error at the read (see [Variables](/docs/language/variables/#fields-left-unset)); a field of an enum with payloads or of a class with no default constructor is an error at the class, and needs an initializer. The constructor's first write of the whole field is its initialization; later writes are ordinary assignments:
 
 ```kairo
 enum Frame {

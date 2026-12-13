@@ -61,7 +61,7 @@ var boiling = Celsius(212.0)      // boiling.deg is 100.0
 var raw = Celsius { deg: 21.5 }   // the constructor does not run
 ```
 
-A field the braces leave out takes its default, and one with no default is SC371E at the braces. Braces on a [class](/docs/language/classes/) that declares a constructor are an error (SC088E).
+A field the braces leave out takes its default; one of type `bool`, a mask or a safe pointer stays unset until it is set, and one with no default otherwise is SC371E at the braces. Braces on a [class](/docs/language/classes/) that declares a constructor are an error (SC088E).
 
 A factory function extended onto the struct is a way to offer construction logic beside the braces:
 
