@@ -89,11 +89,15 @@ What the file system records about a file. Times are nanoseconds since
 var file_type: FileType
 ```
 
+What the entry is.
+
 ### `Metadata.size`
 
 ```kairo
 var size: u64
 ```
+
+The size in bytes.
 
 ### `Metadata.modified`
 
@@ -101,11 +105,15 @@ var size: u64
 var modified: i64
 ```
 
+The last content change, in nanoseconds since 1970-01-01 UTC.
+
 ### `Metadata.accessed`
 
 ```kairo
 var accessed: i64
 ```
+
+The last read, in nanoseconds since 1970-01-01 UTC.
 
 ### `Metadata.created`
 
@@ -138,11 +146,15 @@ How a file is opened.
 var read: bool
 ```
 
+Open for reading.
+
 ### `OpenOptions.write`
 
 ```kairo
 var write: bool
 ```
+
+Open for writing.
 
 ### `OpenOptions.append`
 
@@ -157,6 +169,8 @@ Every write goes to the end of the file.
 ```kairo
 var truncate: bool
 ```
+
+Cut an existing file to length 0 when it is opened.
 
 ### `OpenOptions.create`
 
@@ -560,11 +574,15 @@ and ".." left out. Moves, never copies.
 fn DirReader(self, other: Self)
 ```
 
+Takes the reader from `other`, which is left closed.
+
 ### `DirReader.op finally`
 
 ```kairo
 fn op finally(self)
 ```
+
+Closes the directory.
 
 ### `DirReader.open`
 

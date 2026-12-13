@@ -26,8 +26,8 @@ The module does not exist on every target. Using it where it is missing fails th
 
 | Name | Summary |
 | --- | --- |
-| [`UNIX_SOCKETS`](#unix_sockets) |  |
-| [`UNIX_SOCKETS`](#unix_sockets-1) |  |
+| [`UNIX_SOCKETS`](#unix_sockets) | False on this tier: its sockets have no Unix family. |
+| [`UNIX_SOCKETS`](#unix_sockets-1) | True: this tier's sockets have a Unix family. |
 | [`Family`](#family) | What a socket speaks: IPv4 or IPv6. |
 | [`Family`](#family-1) | What a socket speaks: IPv4 or IPv6. |
 | [`Family`](#family-2) | What a socket speaks: IPv4, IPv6 or a Unix socket's names. |
@@ -76,6 +76,8 @@ The module does not exist on every target. Using it where it is missing fails th
 eval UNIX_SOCKETS: bool
 ```
 
+False on this tier: its sockets have no Unix family.
+
 Available on WASI preview 2 or UEFI.
 
 ## `UNIX_SOCKETS`
@@ -83,6 +85,8 @@ Available on WASI preview 2 or UEFI.
 ```kairo
 eval UNIX_SOCKETS: bool
 ```
+
+True: this tier's sockets have a Unix family.
 
 Available everywhere but on WASI preview 2 or UEFI.
 
@@ -103,11 +107,15 @@ Available on WASI preview 2.
 V4
 ```
 
+An IPv4 address and port.
+
 ### `Family.V6`
 
 ```kairo
 V6
 ```
+
+An IPv6 address and port.
 
 ### `Family.Unix`
 
@@ -115,6 +123,8 @@ V6
 @unavailable("wasi:sockets has no Unix family: its sockets are TCP and UDP over IPv4 and IPv6")
 Unix
 ```
+
+A Unix socket, named by a path.
 
 Unavailable: wasi:sockets has no Unix family: its sockets are TCP and UDP over IPv4 and IPv6. Every use is a build error.
 
@@ -136,11 +146,15 @@ Available on UEFI, and not on WASI preview 2.
 V4
 ```
 
+An IPv4 address and port.
+
 ### `Family.V6`
 
 ```kairo
 V6
 ```
+
+An IPv6 address and port.
 
 ### `Family.Unix`
 
@@ -148,6 +162,8 @@ V6
 @unavailable("the firmware's TCP and UDP protocols have no Unix family: UEFI sockets are IPv4 and IPv6 only")
 Unix
 ```
+
+A Unix socket, named by a path.
 
 Unavailable: the firmware's TCP and UDP protocols have no Unix family: UEFI sockets are IPv4 and IPv6 only. Every use is a build error.
 
@@ -167,17 +183,23 @@ Available everywhere but on WASI preview 2 or UEFI.
 V4
 ```
 
+An IPv4 address and port.
+
 ### `Family.V6`
 
 ```kairo
 V6
 ```
 
+An IPv6 address and port.
+
 ### `Family.Unix`
 
 ```kairo
 Unix
 ```
+
+A Unix socket, named by a path.
 
 ## `Kind`
 
@@ -193,11 +215,15 @@ A byte stream (TCP, or a stream Unix socket) or datagrams (UDP).
 Stream
 ```
 
+A byte stream with no message boundaries.
+
 ### `Kind.Datagram`
 
 ```kairo
 Datagram
 ```
+
+Separate messages, each sent and received whole.
 
 ## `Shutdown`
 
@@ -213,17 +239,23 @@ Which direction `shutdown` ends.
 Read
 ```
 
+End the receiving side.
+
 ### `Shutdown.Write`
 
 ```kairo
 Write
 ```
 
+End the sending side; the peer then reads the end of the stream.
+
 ### `Shutdown.Both`
 
 ```kairo
 Both
 ```
+
+End both sides.
 
 ## `Ipv4`
 
@@ -238,6 +270,8 @@ An IPv4 address. `bits` holds a.b.c.d as a &lt;&lt; 24 | b &lt;&lt; 16 | c &lt;&
 ```kairo
 var bits: u32
 ```
+
+The address as a 32-bit number, first byte in the top bits.
 
 ## `Ipv6`
 
@@ -254,11 +288,15 @@ first byte at the top of each.
 var hi: u64
 ```
 
+The first 8 bytes of the address, first byte at the top.
+
 ### `Ipv6.lo`
 
 ```kairo
 var lo: u64
 ```
+
+The last 8 bytes of the address, last byte at the bottom.
 
 ## `SocketAddr`
 
@@ -274,6 +312,8 @@ socket's name has no `SocketAddr`; it lives in an `OsAddr`.
 ```kairo
 V4 { ip: Ipv4, port: u16 }
 ```
+
+An IPv4 address and port.
 
 ### `SocketAddr.V6`
 
@@ -312,11 +352,15 @@ ignores what the OS says, so a caller that needs the answer calls
 inline fn Socket(self, other: Self)
 ```
 
+Takes the socket from `other`, which is left empty.
+
 ### `Socket.op finally`
 
 ```kairo
 inline fn op finally(self)
 ```
+
+Closes the socket, ignoring what the OS says.
 
 ### `Socket.adopt`
 
@@ -576,6 +620,9 @@ Available where `UNIX_SOCKETS`.
 static fn unix(path: [const u8;]) panic(NetError!) -> OsAddr
 ```
 
+A Unix socket address. This tier has no Unix family: naming it is a
+compile error.
+
 Unavailable on WASI preview 2, and not where `UNIX_SOCKETS`: wasi:sockets has no Unix family: its sockets are TCP and UDP over IPv4 and IPv6. Every use is a build error.
 
 ### `OsAddr.unix`
@@ -584,6 +631,9 @@ Unavailable on WASI preview 2, and not where `UNIX_SOCKETS`: wasi:sockets has no
 @unavailable("the firmware's TCP and UDP protocols have no Unix family: UEFI sockets are IPv4 and IPv6 only")
 static fn unix(path: [const u8;]) panic(NetError!) -> OsAddr
 ```
+
+A Unix socket address. This tier has no Unix family: naming it is a
+compile error.
 
 Unavailable everywhere but where `UNIX_SOCKETS` or `backend!(wasip2)`: the firmware's TCP and UDP protocols have no Unix family: UEFI sockets are IPv4 and IPv6 only. Every use is a build error.
 

@@ -38,11 +38,15 @@ and ignores what the OS says. The program's own image is never unloaded.
 fn Library(self, other: Self)
 ```
 
+Takes the library from `other`, which no longer owns it.
+
 ### `Library.op finally`
 
 ```kairo
 fn op finally(self)
 ```
+
+Unloads the library, unless it is the program's own image.
 
 ### `Library.open`
 

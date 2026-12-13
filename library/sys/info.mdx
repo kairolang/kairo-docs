@@ -23,7 +23,7 @@ processor, version 0.0.0, the name "localhost" and no user.
 | [`home_dir`](#home_dir) | The home directory of the user this process runs as: HOME (USERPROFILE on Windows) when it is set and not empty, else the user database's entry (getpwuid\_r of the effective user; the token's profile directory on Windows). |
 | [`user_name`](#user_name) | The login name of the user this process runs as (the effective user on POSIX), from the user database (getpwuid\_r; GetUserNameW). |
 | [`temp_dir`](#temp_dir) | The directory for temporary files: TMPDIR when it is set and not empty, else /tmp; on Windows GetTempPath2W (GetTempPathW before Windows 10 build 20348), which reads TMP, TEMP and USERPROFILE and ends in a separator. |
-| [`temp_dir`](#temp_dir-1) |  |
+| [`temp_dir`](#temp_dir-1) | The directory for temporary files. |
 
 ## `OsVersion`
 
@@ -39,17 +39,23 @@ An OS version. On Linux it is the kernel's; on macOS the product's.
 var major: u32
 ```
 
+The first number of the version.
+
 ### `OsVersion.minor`
 
 ```kairo
 var minor: u32
 ```
 
+The second number of the version.
+
 ### `OsVersion.patch`
 
 ```kairo
 var patch: u32
 ```
+
+The third number of the version.
 
 ## `cpu_count`
 
@@ -117,5 +123,8 @@ Available on Linux, macOS, FreeBSD, NetBSD, Windows or WASI.
 @unavailable("a target with no OS has no file system to keep temporary files in")
 fn temp_dir() panic(FsError!) -> OsString
 ```
+
+The directory for temporary files. A target with no OS has none: naming
+it there is a compile error.
 
 Unavailable everywhere but on Linux, macOS, FreeBSD, NetBSD, Windows or WASI: a target with no OS has no file system to keep temporary files in. Every use is a build error.

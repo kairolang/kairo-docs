@@ -48,11 +48,16 @@ The signals a program names.
 Interrupt
 ```
 
+The user asks the program to stop (Ctrl+C).
+
 ### `Signal.Quit`
 
 ```kairo
 Quit
 ```
+
+The user asks the program to quit (Ctrl+\ on POSIX, Ctrl+Break on
+Windows).
 
 ### `Signal.Terminate`
 
@@ -60,11 +65,15 @@ Quit
 Terminate
 ```
 
+A polite request to end the program.
+
 ### `Signal.Hangup`
 
 ```kairo
 Hangup
 ```
+
+The terminal closed or the controlling connection dropped.
 
 ### `Signal.User1`
 
@@ -72,11 +81,15 @@ Hangup
 User1
 ```
 
+The first signal with a meaning the program chooses.
+
 ### `Signal.User2`
 
 ```kairo
 User2
 ```
+
+The second signal with a meaning the program chooses.
 
 ### `Signal.Child`
 
@@ -84,11 +97,15 @@ User2
 Child
 ```
 
+A child process changed state.
+
 ### `Signal.Pipe`
 
 ```kairo
 Pipe
 ```
+
+A write to a pipe or socket with no reader.
 
 ### `Signal.WindowChange`
 
@@ -96,11 +113,15 @@ Pipe
 WindowChange
 ```
 
+The terminal window changed size.
+
 ### `Signal.Alarm`
 
 ```kairo
 Alarm
 ```
+
+A timer set for the program expired.
 
 ## `number`
 
@@ -140,11 +161,15 @@ Available where `defined!(__linux__) || defined!(__APPLE__) || defined!(__FreeBS
 fn Watch(self, other: Self)
 ```
 
+Takes the signal watch from `other`, which is left empty.
+
 ### `Watch.op finally`
 
 ```kairo
 fn op finally(self)
 ```
+
+Gives each signal back the action it had.
 
 ### `Watch.create`
 

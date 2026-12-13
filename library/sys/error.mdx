@@ -160,11 +160,15 @@ What an `IoError` is about.
 NotADirectory
 ```
 
+A path component that must be a directory is something else.
+
 ### `ErrorKind.IsADirectory`
 
 ```kairo
 IsADirectory
 ```
+
+The operation does not apply to a directory.
 
 ### `ErrorKind.DirectoryNotEmpty`
 
@@ -172,11 +176,15 @@ IsADirectory
 DirectoryNotEmpty
 ```
 
+The directory still has entries.
+
 ### `ErrorKind.InvalidInput`
 
 ```kairo
 InvalidInput
 ```
+
+An argument has a value the call does not accept.
 
 ### `ErrorKind.InvalidFilename`
 
@@ -184,11 +192,16 @@ InvalidInput
 InvalidFilename
 ```
 
+The name is not valid on this file system (reserved, too long or holds a
+forbidden character).
+
 ### `ErrorKind.UnexpectedEof`
 
 ```kairo
 UnexpectedEof
 ```
+
+The data ended before the amount asked for.
 
 ### `ErrorKind.ReadOnlyFilesystem`
 
@@ -196,11 +209,15 @@ UnexpectedEof
 ReadOnlyFilesystem
 ```
 
+The file system is mounted read-only.
+
 ### `ErrorKind.StorageFull`
 
 ```kairo
 StorageFull
 ```
+
+The device has no free space left.
 
 ### `ErrorKind.FileTooLarge`
 
@@ -208,11 +225,16 @@ StorageFull
 FileTooLarge
 ```
 
+The file would pass the largest size the file system or the process
+allows.
+
 ### `ErrorKind.CrossesDevices`
 
 ```kairo
 CrossesDevices
 ```
+
+The two paths are on different file systems.
 
 ### `ErrorKind.FilesystemLoop`
 
@@ -220,11 +242,15 @@ CrossesDevices
 FilesystemLoop
 ```
 
+Too many symbolic links were followed, or a link points back at itself.
+
 ### `ErrorKind.Busy`
 
 ```kairo
 Busy
 ```
+
+The object is in use and cannot be used or removed now.
 
 ### `ErrorKind.ResourceLimit`
 
@@ -232,11 +258,16 @@ Busy
 ResourceLimit
 ```
 
+A limit of the process or the system was reached: open files, watches,
+processes.
+
 ### `ErrorKind.BrokenPipe`
 
 ```kairo
 BrokenPipe
 ```
+
+The other end of a pipe or stream is closed.
 
 ### `ErrorKind.NotConnected`
 
@@ -244,11 +275,15 @@ BrokenPipe
 NotConnected
 ```
 
+The socket is not connected.
+
 ### `ErrorKind.AddrInUse`
 
 ```kairo
 AddrInUse
 ```
+
+The address is already bound.
 
 ### `ErrorKind.AddrNotAvailable`
 
@@ -256,11 +291,16 @@ AddrInUse
 AddrNotAvailable
 ```
 
+The address is not one this machine can bind.
+
 ### `ErrorKind.ConnectionAborted`
 
 ```kairo
 ConnectionAborted
 ```
+
+The connection was aborted before it was accepted or while it was set
+up.
 
 ### `ErrorKind.NetworkUnreachable`
 
@@ -268,11 +308,15 @@ ConnectionAborted
 NetworkUnreachable
 ```
 
+There is no route to the network.
+
 ### `ErrorKind.HostUnreachable`
 
 ```kairo
 HostUnreachable
 ```
+
+There is no route to the host.
 
 ### `ErrorKind.Deadlock`
 
@@ -280,11 +324,16 @@ HostUnreachable
 Deadlock
 ```
 
+The operation would deadlock, for example a lock held in a cycle.
+
 ### `ErrorKind.ArgumentListTooLong`
 
 ```kairo
 ArgumentListTooLong
 ```
+
+The arguments and environment of a new process are larger than the OS
+allows.
 
 ### `ErrorKind.NetworkDown`
 
@@ -292,11 +341,15 @@ ArgumentListTooLong
 NetworkDown
 ```
 
+The network is down.
+
 ### `ErrorKind.NotFound`
 
 ```kairo
 NotFound
 ```
+
+The thing named does not exist.
 
 ### `ErrorKind.AlreadyExists`
 
@@ -304,11 +357,15 @@ NotFound
 AlreadyExists
 ```
 
+The thing to create is already there.
+
 ### `ErrorKind.PermissionDenied`
 
 ```kairo
 PermissionDenied
 ```
+
+The OS refused: access rights, a privilege, a policy.
 
 ### `ErrorKind.ConnectionRefused`
 
@@ -316,11 +373,15 @@ PermissionDenied
 ConnectionRefused
 ```
 
+Nothing listens at the address.
+
 ### `ErrorKind.ConnectionReset`
 
 ```kairo
 ConnectionReset
 ```
+
+The peer closed the connection abruptly.
 
 ### `ErrorKind.TimedOut`
 
@@ -328,11 +389,15 @@ ConnectionReset
 TimedOut
 ```
 
+The operation's own deadline passed.
+
 ### `ErrorKind.OutOfMemory`
 
 ```kairo
 OutOfMemory
 ```
+
+The OS has no memory or address space left for the request.
 
 ### `ErrorKind.Unsupported`
 
@@ -340,11 +405,15 @@ OutOfMemory
 Unsupported
 ```
 
+This file system, device or object cannot do the operation.
+
 ### `ErrorKind.Other`
 
 ```kairo
 Other
 ```
+
+Any failure with no kind of its own; `code` holds the platform's code.
 
 ## `IoError`
 
@@ -360,11 +429,15 @@ Every failure with no type of its own.
 var kind: ErrorKind
 ```
 
+What the failure is about.
+
 ### `IoError.code`
 
 ```kairo
 var code: i32
 ```
+
+The platform's code: an errno, a Win32 or Winsock code, a WASI errno.
 
 ## `FsError!`
 

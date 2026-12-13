@@ -128,6 +128,8 @@ first argument is `program`.
 var program: OsStr
 ```
 
+The program to run: a path, or a name searched for in PATH.
+
 ### `Command.args`
 
 ```kairo
@@ -161,17 +163,23 @@ this process's on Windows.
 var stdin: Stdio
 ```
 
+Where the child reads its input from.
+
 ### `Command.stdout`
 
 ```kairo
 var stdout: Stdio
 ```
 
+Where the child writes its output to.
+
 ### `Command.stderr`
 
 ```kairo
 var stderr: Stdio
 ```
+
+Where the child writes its errors to.
 
 ## `ExitStatus`
 
@@ -215,11 +223,15 @@ is kept once seen, so no call after it names a reused pid.
 fn Child(self, other: Self)
 ```
 
+Takes the child from `other`, which is left empty.
+
 ### `Child.op finally`
 
 ```kairo
 fn op finally(self)
 ```
+
+Closes the process handle without waiting for the child or killing it.
 
 ### `Child.pid`
 

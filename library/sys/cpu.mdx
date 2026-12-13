@@ -58,11 +58,15 @@ never has it.
 Sse2
 ```
 
+SSE2: 128-bit integer and double-precision vectors (x86-64 baseline).
+
 ### `Feature.Sse3`
 
 ```kairo
 Sse3
 ```
+
+SSE3: horizontal adds and other 128-bit vector additions.
 
 ### `Feature.Ssse3`
 
@@ -70,11 +74,16 @@ Sse3
 Ssse3
 ```
 
+SSSE3: byte shuffles and absolute values on 128-bit vectors.
+
 ### `Feature.Sse41`
 
 ```kairo
 Sse41
 ```
+
+SSE4.1: blends, packed min and max, 128-bit integer multiply and
+rounding.
 
 ### `Feature.Sse42`
 
@@ -82,11 +91,15 @@ Sse41
 Sse42
 ```
 
+SSE4.2: string comparison and the CRC-32C instruction.
+
 ### `Feature.Popcnt`
 
 ```kairo
 Popcnt
 ```
+
+Population count: the number of set bits in a word, in one instruction.
 
 ### `Feature.Avx`
 
@@ -94,11 +107,15 @@ Popcnt
 Avx
 ```
 
+AVX: 256-bit floating-point vectors.
+
 ### `Feature.Avx2`
 
 ```kairo
 Avx2
 ```
+
+AVX2: 256-bit integer vectors and gathers.
 
 ### `Feature.Bmi1`
 
@@ -106,11 +123,16 @@ Avx2
 Bmi1
 ```
 
+BMI1: bit-field extract, isolate lowest set bit, and-not and
+trailing-zero count.
+
 ### `Feature.Bmi2`
 
 ```kairo
 Bmi2
 ```
+
+BMI2: parallel bit deposit and extract, flagless shifts and multiply.
 
 ### `Feature.Fma`
 
@@ -118,11 +140,15 @@ Bmi2
 Fma
 ```
 
+FMA: fused multiply-add on vectors, with one rounding.
+
 ### `Feature.Lzcnt`
 
 ```kairo
 Lzcnt
 ```
+
+LZCNT: leading-zero count as an instruction.
 
 ### `Feature.Movbe`
 
@@ -130,11 +156,15 @@ Lzcnt
 Movbe
 ```
 
+MOVBE: loads and stores that swap the byte order.
+
 ### `Feature.Avx512f`
 
 ```kairo
 Avx512f
 ```
+
+AVX-512 Foundation: 512-bit vectors and mask registers.
 
 ### `Feature.Avx512bw`
 
@@ -142,11 +172,15 @@ Avx512f
 Avx512bw
 ```
 
+AVX-512 BW: byte and word lanes in 512-bit vectors.
+
 ### `Feature.Avx512cd`
 
 ```kairo
 Avx512cd
 ```
+
+AVX-512 CD: conflict detection between lanes.
 
 ### `Feature.Avx512dq`
 
@@ -154,11 +188,15 @@ Avx512cd
 Avx512dq
 ```
 
+AVX-512 DQ: doubleword and quadword extras, 64-bit integer multiply.
+
 ### `Feature.Avx512vl`
 
 ```kairo
 Avx512vl
 ```
+
+AVX-512 VL: the AVX-512 instructions on 128-bit and 256-bit vectors.
 
 ### `Feature.Neon`
 
@@ -166,11 +204,15 @@ Avx512vl
 Neon
 ```
 
+NEON: 128-bit vectors on aarch64 (Advanced SIMD).
+
 ### `Feature.Sve`
 
 ```kairo
 Sve
 ```
+
+SVE: aarch64 scalable vectors.
 
 ### `Feature.Sve2`
 
@@ -178,11 +220,15 @@ Sve
 Sve2
 ```
 
+SVE2: aarch64 scalable vectors, second generation.
+
 ### `Feature.V`
 
 ```kairo
 V
 ```
+
+The RISC-V vector extension.
 
 ### `Feature.Simd128`
 
@@ -190,11 +236,15 @@ V
 Simd128
 ```
 
+WebAssembly 128-bit SIMD.
+
 ### `Feature.Aes`
 
 ```kairo
 Aes
 ```
+
+AES rounds as instructions.
 
 ### `Feature.Pclmul`
 
@@ -202,11 +252,15 @@ Aes
 Pclmul
 ```
 
+Carry-less multiply (PCLMULQDQ on x86, PMULL on aarch64).
+
 ### `Feature.Sha`
 
 ```kairo
 Sha
 ```
+
+SHA-256 instructions (SHA-NI on x86, SHA2 on aarch64).
 
 ### `Feature.Crc32`
 
@@ -214,11 +268,15 @@ Sha
 Crc32
 ```
 
+CRC-32 instructions (SSE4.2 on x86, CRC32 on aarch64).
+
 ### `Feature.Rdrand`
 
 ```kairo
 Rdrand
 ```
+
+RDRAND: random numbers from the processor (x86).
 
 ### `Feature.Rdseed`
 
@@ -226,11 +284,15 @@ Rdrand
 Rdseed
 ```
 
+RDSEED: seed-quality entropy from the processor (x86).
+
 ### `Feature.Rndr`
 
 ```kairo
 Rndr
 ```
+
+RNDR: random numbers from the processor (aarch64).
 
 ### `Feature.Lse`
 
@@ -238,11 +300,15 @@ Rndr
 Lse
 ```
 
+LSE: single-instruction atomics (aarch64).
+
 ### `Feature.InvariantTsc`
 
 ```kairo
 InvariantTsc
 ```
+
+The time-stamp counter (x86) runs at one rate in every power state.
 
 ## `Level`
 

@@ -85,6 +85,9 @@ Unavailable on Windows: Windows identifies users and groups by SID: use Id::from
 fn number(const self) -> u32
 ```
 
+The uid or gid. Windows has none: naming it there is a compile
+error.
+
 Unavailable on Windows: Windows identifies users and groups by SID: use Id::sid. Every use is a build error.
 
 ### `Id.to_string`
@@ -102,6 +105,8 @@ Available on Windows.
 ```kairo
 fn same(const self, other: Id) -> bool
 ```
+
+True when both name the same user or group.
 
 Available on Windows.
 
@@ -143,6 +148,8 @@ Unavailable everywhere but on Windows: POSIX identifies users and groups by numb
 fn sid(const self) -> [const u8;]
 ```
 
+The SID's bytes. POSIX has none: naming it there is a compile error.
+
 Unavailable everywhere but on Windows: POSIX identifies users and groups by number: use Id::number. Every use is a build error.
 
 ### `Id.to_string`
@@ -160,6 +167,8 @@ Available everywhere but on Windows.
 ```kairo
 fn same(const self, other: Id) -> bool
 ```
+
+True when both name the same user or group.
 
 Available everywhere but on Windows.
 
@@ -184,6 +193,8 @@ The login name.
 ```kairo
 var id: Id
 ```
+
+The numeric or SID identity of the entry.
 
 ### `User.group`
 
@@ -227,11 +238,15 @@ A group database entry.
 var name: OsString
 ```
 
+The name of the group.
+
 ### `Group.id`
 
 ```kairo
 var id: Id
 ```
+
+The numeric or SID identity of the entry.
 
 ### `Group.members`
 

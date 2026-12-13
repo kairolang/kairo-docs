@@ -44,6 +44,8 @@ Windows HANDLE. A plain value: copying it copies no ownership.
 var value: isize
 ```
 
+The number: a file descriptor, or the bits of a Windows HANDLE.
+
 ## `Handle`
 
 ```kairo
@@ -61,11 +63,15 @@ and ignores what the OS says, so a caller that needs the answer calls
 inline fn Handle(self, other: Self)
 ```
 
+Takes the handle from `other`, which is left empty.
+
 ### `Handle.op finally`
 
 ```kairo
 inline fn op finally(self)
 ```
+
+Closes the handle, ignoring what the OS says.
 
 ### `Handle.adopt`
 

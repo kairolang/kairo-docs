@@ -31,11 +31,15 @@ Both ends of a pipe. Each end is a `Handle` and moves out on its own.
 var read: Handle
 ```
 
+The end that reads what the other end wrote.
+
 ### `Pipe.write`
 
 ```kairo
 var write: Handle
 ```
+
+The end that writes what the other end reads.
 
 ### `Pipe.Pipe`
 
@@ -43,6 +47,8 @@ var write: Handle
 @move
 fn Pipe(self, other: Self)
 ```
+
+Takes both ends from `other`, which is left empty.
 
 ## `create`
 
