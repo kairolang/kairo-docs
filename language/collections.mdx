@@ -238,7 +238,7 @@ var point: (f64, f64) = (1.0, 2.0)
 var record: (i32, string, bool) = (42, "Answer", true)
 ```
 
-A tuple has no `==`: comparing two tuples is an error (SC066E, ``no 'op ==' on '(i32, i32)'``). Compare the elements one by one, or use a struct that declares its own `op ==`. A tuple literal takes the tuple type its target asks for, element by element, an argument included: `f((null, 2))` with `f(t: (i32?, i32))`.
+Two tuples of the same type compare with `==` and `!=`, element by element from the first, at any size. A tuple is Eq and Hash where every element is, so it can be the element of `x in v`, a set element or a map key. A tuple with an element that is not Eq, such as a struct with no `op ==`, is SC162E, which names that element. A comparison of tuples whose elements are all primitives (nested tuples of them included) is evaluable at compile time. A tuple literal takes the tuple type its target asks for, element by element, an argument included: `f((null, 2))` with `f(t: (i32?, i32))`.
 
 ## Function Pointers `fn (T1, T2, ...) -> R`
 
