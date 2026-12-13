@@ -314,7 +314,7 @@ fn main() -> i32 {
 
 ## Imports in a block
 
-An `import` inside a function body or another block brings its names into that block, from the import to the block's closing `}`, nested blocks included; the rest of the file does not see them. Inside the block they shadow the file's declarations and imports of the same names. `eval if` branches and `module` blocks are not blocks in this sense. Since nothing outside can see it, a block's import cannot be `pub` or `prot`: the visibility is ignored, with a warning.
+An `import` inside a function body or another block brings its names into that block, from the import to the block's closing `}`, nested blocks included; the rest of the file does not see them. Inside the block they shadow the file's declarations and imports of the same names. `eval if` branches and `module` blocks are not blocks in this sense. Since nothing outside can see it, `pub` or `prot` on an import inside a function or block is error R080E, with a fix-it that removes the visibility: such an import is seen only in its block, so nothing can re-export it.
 
 ```kairo
 fn first() {
