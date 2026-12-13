@@ -101,9 +101,10 @@ Completion does not run the compiler. kals keeps, for every file of the project 
 
 | Where | What is offered |
 |---|---|
-| a name | locals and parameters in scope (a local of a block that has closed is not), the members of the enclosing type, the file's declarations, what it imports, the builtin library, macros as `name!`, and keywords: statement keywords at a statement's start, declaration keywords at file level and in a type's body, types and primitive type names where a type is written |
+| a name | locals and parameters in scope (a local of a block that has closed is not), the members of the enclosing type, the file's declarations, what it imports, the builtin library, macros as `name!`, and keywords: statement keywords at a statement's start, declaration keywords at file level and in a type's body, types and primitive type names where a type is written, and, once a name begins with `_`, the `__builtin_` names of the builtin library and the clang builtins the target has that the builtin library does not declare (`__builtin_alloca`) |
 | after `.`, `->`, `::` | the members of the receiver: a value's type, a type, a module, an enum. Inherited members and the methods of the `extend` blocks the file sees are included; a `priv` or `prot` member is offered only where the file may use it |
 | after `@` | the built-in attributes, each with how it is written and what it does; before a declaration that is already written, the attributes that declaration takes |
+| inside `defined!(` | the target's predefined macros (`__linux__`, `__x86_64__`), the `-D` names of the compile and the macros in scope |
 | in `import a::b::` | module paths, and inside `import a::{ ... }` the names the module declares |
 | in `ffi "c" import "` / `ffi "c++" import "` | headers from the include directories of the project's compile (`-I`, `--cxx-include`, the C and C++ libraries), one directory at a time |
 | in a comment, in a string, where a name is being declared | nothing |
