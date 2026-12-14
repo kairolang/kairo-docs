@@ -169,6 +169,100 @@ Names beginning `__kairo_` are reserved. A rendered class may expose public `__k
 
 Every Kairo class, struct and ADT enum in C++-facing output carries class-scope `operator new` / `operator delete` (and the array, aligned, `nothrow` and placement forms) that use Kairo's allocator. `new MyKairoType()` and `delete p` in C++ therefore pair correctly with `@create` and `@destroy` on the Kairo side, and a C++ global `operator new` override never reaches a Kairo object. See [Allocators & Ownership](/docs/language/c-cpp-memory/#class-specific-operator-new-and-operator-delete).
 
+### Subclassing a Kairo class in C++
+
+A C++ class derives a Kairo class declared in an included `.k` file. A Kairo method declared `virtual fn` with no body is pure virtual, and the header spells it `= 0`; the C++ class completes it. A C++ override is `noexcept`, as every Kairo method is. A Kairo function that takes the base by pointer calls the C++ override through the vtable.
+
+```kairo
+// shape.k
+pub class Shape {
+    pub virtual fn area(const self) -> f64
+    pub virtual fn sides(const self) -> i32 { return 0 }
+}
+
+pub fn describe(s: *const Shape) -> f64 {
+    return s->area() + s->sides()
+}
+```
+
+```cpp
+// main.cpp
+#include "shape.k"
+#include <iostream>
+
+struct Rect : shape::Shape {
+    double w, h;
+    Rect(double w, double h) : w(w), h(h) {}
+    double area() const noexcept override { return w * h; }
+};
+
+int main() {
+    Rect r(2.0, 3.0);
+    std::cout << shape::describe(&r) << "\n";
+}
+```
+
+```sh
+kcc main.cpp -o app
+./app                      # 6
+```
+
+The reverse direction, a Kairo class that derives a C++ class, is in [Subclassing a C++ class in Kairo](/docs/language/c-cpp-calling/#subclassing-a-c-class-in-kairo).
+
+### C++ defines what Kairo declares
+
+A Kairo function declared with no body is defined by C++ code. An `ffi "c"` declaration is defined with C linkage:
+
+```kairo
+// main.k
+import std::io::println
+
+ffi "c" fn c_twice(x: i32) -> i32
+
+fn main() {
+    println(f"{c_twice(21)}")
+}
+```
+
+```cpp
+// impl.cpp
+extern "C" int c_twice(int x) { return x * 2; }
+```
+
+```sh
+kairo main.k impl.cpp -o app
+./app                      # 42
+```
+
+A `pub ffi "c++"` declaration is the C++ function of its module's namespace, so the definition goes in the namespace that names the file: `calc.k` is `namespace calc`.
+
+```kairo
+// calc.k
+pub ffi "c++" fn cxx_twice(x: i32) -> i32
+```
+
+```kairo
+// main.k
+import std::io::println
+import self::calc
+
+fn main() {
+    println(f"{calc::cxx_twice(21)}")
+}
+```
+
+```cpp
+// impl.cpp
+namespace calc { int cxx_twice(int x) { return x * 2; } }
+```
+
+```sh
+kairo main.k calc.k impl.cpp -o app
+./app                      # 42
+```
+
+A C++ function that a header declares and a Kairo file defines is the other direction: see [Defining a function a header declares](/docs/language/c-cpp-calling/#defining-a-function-a-header-declares).
+
 ### Generics
 
 Kairo [generics](/docs/language/generics/) are C++ templates in the header, bodies included. Instances Kairo already compiled are listed as `extern template`, so linking against the module's objects reuses them; any other instance is instantiated by your C++ compiler like any template. An `#include "file.k"` lists none: the C++ side instantiates every instance it uses, and the linker keeps one copy. A Kairo `impl` bound on a generic function or method is a C++ constraint: each interface is emitted as a C++ concept (`Shape` is `Shape_c`, in the interface's namespace), and the template carries `requires(Shape_c<T>)`, so a C++ call with a type that does not satisfy the bound is rejected at the call. A bound on a generic class is not part of the class template's head, since C++ would check it where the class names itself while still incomplete. Instead each of its constructors asserts the bound, so making one with a type that does not implement the interface is a compile error naming the bound (`'Holder' requires 'T' to implement 'Named'`). A struct with no constructor of its own is not checked.
