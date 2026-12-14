@@ -1456,6 +1456,15 @@ extend Text requires __builtin_is_declared<cxx::std::string>() {   // ok
 
 An integer `/` or `%` (or `/=`, `%=`) whose divisor is 0 at compile time can only crash, so it does not compile. The divisor is 0 at compile time when it folds to 0 (a literal, a `const` or `eval` value, arithmetic on them) or is `sizeof` of a zero-sized type. In a generic, `sizeof T` is judged at each instance, and the error names the instance.
 
+```kairo
+const Z: i32 = 0
+var a = n / Z              // error: the divisor is 0
+struct Marker { }
+fn <T> per() -> usize {
+    return 64 / sizeof T   // error in 'per<Marker>': 'sizeof T' is 0 there
+}
+```
+
 Code that a type fact rules out for the instance reports nothing: a branch on `sizeof T == 0`, or an `eval if`. A divisor known only at run time is not this error: a zero there still crashes. A float divided by 0 is infinity or NaN.
 
 **Fix:** Divide by a value that is not 0, or branch on `sizeof T == 0` before the division:
@@ -1469,7 +1478,6 @@ fn <T> per() -> usize {
     return 64 / sizeof T
 }
 ```
-
 
 ---
 
@@ -2693,11 +2701,25 @@ A note points at the C++ declaration.
 
 The name `std` is Kairo's standard library. Importing the C++ namespace `std` (or writing `as std` on any C++ import) would bind that name to something else, so it is rejected.
 
+```kairo
+ffi "c++" import "vector"
+
+import cxx::std              // error R092E
+import cxx::std as cstd      // ok
+```
+
 **Fix:** Import the C++ name under another name with `as`.
 
 ### R093E: a C++ namespace imported with '*'
 
 A C++ namespace is open: any header can add names to it, and a glob over it would take each name once per header that opens it. A wildcard import of a C++ namespace is rejected.
+
+```kairo
+ffi "c++" import "vector"
+
+import cxx::std::*           // error R093E
+import cxx::std::{vector}    // ok
+```
 
 **Fix:** Name each item: `import cxx::std::{a, b}`.
 
@@ -2735,6 +2757,10 @@ A note points at the redefinition and at the definition used.
 
 The file imports a toolchain library (such as `os` or `sys`), but the build found no directory for it, so the import cannot resolve. The message names the library, the directory it looked for and the flag that supplies one.
 
+```kairo
+import os::env      // error R120E when no 'os' directory was found
+```
+
 **Fix:** Pass the flag the message names (for example `--os-dir=<dir>`), or install the toolchain with its library directory.
 
 ---
@@ -2766,6 +2792,11 @@ var v: __builtin_f32x4 = [1.0, 2.0, 3.0]    // error: 4 lanes; the literal has 3
 
 Every `__builtin_simd_` form takes a lane vector or mask type, and some take only a mask, only float lanes, only integer lanes or only signed lanes. A type outside that set, or a mask where the form is not defined for one, is refused. The type forms `__builtin_simd_lane<T>` and `__builtin_simd_mask<T>` take a lane vector or mask type in the same way.
 
+```kairo
+var i: __builtin_i32x4
+var r = __builtin_simd_sqrt(i)    // error: sqrt takes float lanes
+```
+
 **Fix:** Pass a type of the kind the form takes, or convert the operand first with `as`. A generic body can require `__builtin_simd_is_vector<V>()`.
 
 ### SC423E: a lane type has no constructor
@@ -2782,11 +2813,19 @@ var v = __builtin_f32x4(1.0)     // error: '__builtin_f32x4' has no constructor
 
 Each `__builtin_simd_` form takes a fixed number of arguments and at most one type argument. A call with another number is refused.
 
+```kairo
+var r = __builtin_simd_fma(a, b)    // error: takes 3 arguments; found 2
+```
+
 **Fix:** Pass the arguments the form takes, and at most one type argument.
 
 ### SC425E: a lane form is spelled the wrong way
 
 A lane form that takes a type argument is written with it (`__builtin_simd_min<V>(a, b)`), and the argument is a type, not a value. `__builtin_simd_lane` and `__builtin_simd_mask` are written with exactly one type argument: `__builtin_simd_lane<V>`.
+
+```kairo
+var r = __builtin_simd_splat<4>(x)    // error: '4' is a value, the form takes a type
+```
 
 **Fix:** Write the form as the note shows: add the type argument, or replace the value with a type.
 
@@ -2804,11 +2843,19 @@ var x = __builtin_simd_lane<__builtin_f32x4>     // error: names a type
 
 The operands of `select`, `lookup` and `shuffle` have fixed relations: the mask of `select` is the mask of the vectors, the index of `lookup` is an integer vector of the same lane count and width, and the result of `shuffle` has the lane type of its operands or is a mask of the same width. An operand that breaks the relation is refused.
 
+```kairo
+var r = __builtin_simd_select(m, a, b)    // error: 'm' is not the mask of 'a'
+```
+
 **Fix:** Pass operands of matching types, or convert them with `as`.
 
 ### SC428E: shuffle indices are not a list literal
 
 `__builtin_simd_shuffle` reads its indices at compile time, so they are written as a list literal.
+
+```kairo
+var r = __builtin_simd_shuffle<R>(a, b, idx)    // error: write a list literal
+```
 
 **Fix:** Write the indices in place: `[0, 4, 1, 5]`. `__builtin_simd_lookup` takes run-time indices.
 
@@ -2826,11 +2873,19 @@ var r = __builtin_simd_shuffle<R>(a, b, [0, 8, 1, 2])    // error: index 8, oper
 
 A shuffle index is an integer constant the compiler computes itself. A float, a run-time value and a call to an `eval fn` are refused.
 
+```kairo
+var r = __builtin_simd_shuffle<R>(a, b, [0, n, 1, 2])    // error: 'n' is a run-time value
+```
+
 **Fix:** Write an integer constant, or use `__builtin_simd_lookup`, which takes run-time indices.
 
 ### SC439E: __builtin_bitcast of a mask
 
 A mask is not a bit pattern: its lane representation depends on the target. `__builtin_bitcast` therefore refuses a mask on either side.
+
+```kairo
+var r = __builtin_bitcast<__builtin_i32x4>(m)    // error
+```
 
 **Fix:** Convert the mask with `as`: `m as __builtin_i32x4`.
 
@@ -2882,11 +2937,22 @@ import std::io
 
 `@set_file_target` builds every function of a file with a CPU level of its own. A declaration that is entered with no call that could check the CPU, or that runs before main (a global with a run-time initializer or a destructor, a static with either, `main`, an async function, a generator, a virtual method or override, a method that implements an interface requirement, a crash, OOM or signal handler), cannot be declared in such a file.
 
+```kairo
+@set_file_target("avx2")
+var g = compute()        // error: a global with a run-time initializer
+```
+
 **Fix:** Move the declaration to a file without `@set_file_target`.
 
 ### SC432E: target feature missing from the wasm32 build level
 
 A WebAssembly module that contains an instruction its engine lacks does not load, whether the function is called or not. `@target` and `@set_file_target` therefore take only features the build's level already has on wasm32.
+
+```kairo
+// built with --target=wasm32-wasi
+@target("simd128")
+fn f() { }               // error on the baseline level: needs 'simd128'
+```
 
 **Fix:** Build with a level that includes the feature (`-mcpu=`), or drop the attribute.
 
@@ -2894,11 +2960,25 @@ A WebAssembly module that contains an instruction its engine lacks does not load
 
 A function built with extra target features runs only on a CPU that has them. Calling it from code without them could run the instruction on a CPU without it. A call inside `unsafe` is accepted, except a call to a function that is always inlined, or an implicit one (a constructor, destructor, copy or operator), which cannot be marked `unsafe`.
 
+```kairo
+// built with --mcpu baseline
+@target("avx2")
+fn k() { }
+fn f() { k() }           // error: 'f' is not built with 'avx2'
+```
+
 **Fix:** Check the CPU, then call it inside `unsafe`; or add `@target("...")` to the caller.
 
 ### SC434E: function value drops target features
 
 A function value carries no target features, so taking a function built with extra features as a value would let code without them call it.
+
+```kairo
+// built with --mcpu baseline
+@target("avx2")
+fn k() { }
+fn f() { var p = k }     // error: drops 'avx2'
+```
 
 **Fix:** Take it inside `unsafe` after checking the CPU.
 
@@ -2906,11 +2986,25 @@ A function value carries no target features, so taking a function built with ext
 
 Code that calls through a function value passes lane vectors at the level the compile line names, which a `@set_file_target` line does not raise. A function built with a higher level, or a function type that takes a vector that level cannot pass, cannot become a function value.
 
+```kairo
+// built with --mcpu baseline
+@target("avx")
+fn k(v: __builtin_f32x8) -> f32 { return 0.0 }
+var p: fn (__builtin_f32x8) -> f32 = k    // error
+```
+
 **Fix:** Take the vector by pointer.
 
 ### SC436E: lane vector passed by value across CPU levels
 
 A lane vector is passed in registers whose width depends on the CPU level. A call between two sides built at different levels, a function visible outside its file, or an imported function, that passes a vector by value would disagree with its caller on where the bytes are.
+
+```kairo
+// built with --mcpu baseline
+@target("avx")
+fn wide(v: __builtin_f32x8) { }
+fn f(v: __builtin_f32x8) { unsafe wide(v) }    // error: passed between 'wide' and 'f'
+```
 
 **Fix:** Pass the vector by pointer, mark the function `inline` or `priv`, or build both sides at one level.
 
@@ -2918,11 +3012,25 @@ A lane vector is passed in registers whose width depends on the CPU level. A cal
 
 A lane vector cannot be passed by value when the target has no vector registers enabled (`--kernel-mode`), or when the target passes no vector by value.
 
+```kairo
+fn f(v: __builtin_f32x4) { }    // error with --kernel-mode
+```
+
 **Fix:** Pass the vector by pointer.
 
 ### SC438E: alignment of a lane vector depends on the CPU level
 
 On some targets a lane vector is aligned by the features its file is built with. A type that holds one, or a declaration that mentions it, shared by two files built at different levels would have two layouts.
+
+```kairo
+// on x86_64-apple-macosx; lib.k built with 'avx', main.k without
+// lib.k
+pub struct S { var v: __builtin_f32x8 }
+
+// main.k
+import self::lib
+fn f(s: *lib::S) { }               // error in main.k
+```
 
 **Fix:** Share a pointer and a length instead of the vector, or build both files at one level.
 
@@ -2934,9 +3042,26 @@ Two declarations of one function carry different `@target` attributes. One funct
 
 ### SC471E: address of a header function that exists only at the file's '@set_file_target' level
 
-A file with `@set_file_target` reads its imported headers at its own level, so a header can declare a function there that the compile line's level does not have, behind a feature macro.
+A file with `@set_file_target` reads its imported headers at its own level, so a header can declare a function there that the compile line's level does not have, behind a feature macro:
+
+```c
+// fast.h
+#ifdef __AVX2__
+void sum_avx2(const float *p, unsigned long n);
+#endif
+```
 
 Calling such a function from the file works. Its address cannot be the same function anywhere else in the program, since no other level of the program declares it, so the file may not take it as a function value.
+
+```kairo
+@set_file_target("avx2")
+
+ffi "c" import "fast.h"
+
+pub fn pick() {
+    var p = sum_avx2                  // error: only this level declares 'sum_avx2'
+}
+```
 
 A note points at the header that declares the function only under a feature macro.
 
@@ -2944,21 +3069,52 @@ A note points at the header that declares the function only under a feature macr
 
 ### SC472E: a header imported into a '@set_file_target' file runs code at load time
 
-The code of a file with `@set_file_target` is built with the line's CPU features, and nothing may run it before the program has checked that the CPU has them. A header function with a constructor or destructor attribute, or a header variable that is not `inline` and whose initialiser or destructor runs code, is compiled into every file that sees the header and runs when the program loads, before any check could run.
+The code of a file with `@set_file_target` is built with the line's CPU features, and nothing may run it before the program has checked that the CPU has them. A header function with a constructor or destructor attribute, or a header variable that is not `inline` and whose initialiser or destructor runs code, is compiled into every file that sees the header and runs when the program loads, before any check could run:
+
+```c
+// init.h
+static void setup(void) __attribute__((constructor));
+static void setup(void) { /* ... */ }
+```
+
+```kairo
+@set_file_target("avx2")
+
+ffi "c" import "init.h"           // error: 'init.h' runs 'setup' at load time
+
+pub fn f() { }
+```
 
 **Fix:** Import the header from a file without `@set_file_target`, and call the line file's functions from there. A header variable that must run code to start can be declared `inline`: its initialiser then runs once, at the compile line's level.
 
 ### SC473E: a shared body names a header function that exists only at the file's '@set_file_target' level
 
-A file with `@set_file_target` reads its imported headers at its own level, so a header can declare a function there that the compile line's level does not have, behind a feature macro.
+A file with `@set_file_target` reads its imported headers at its own level, so a header can declare a function there that the compile line's level does not have, behind a feature macro:
 
-The file's own functions may call it. An `inline` function that calls it is built once, in the file's own object at the line's level, and every importer calls that one copy. Two kinds of body cannot be handled that way, since each file that uses them builds them again at its own level, where the header function does not exist.
+```c
+// fast.h
+#ifdef __AVX2__
+float twice_avx2(float x);
+#endif
+```
+
+The file's own functions may call it. An `inline` function that calls it is built once, in the file's own object at the line's level, and every importer calls that one copy. Two kinds of body cannot be handled that way, since each file that uses them builds them again at its own level, where the header function does not exist:
 
 - a generic function, or a method of a generic type: each instance is built by the file
   that uses it;
 - an `inline` function that takes or returns a lane vector by value in a form the compile
   line's level passes differently (a 256-bit vector when the line adds `avx`): a caller
   at the compile line's level cannot call the line's copy.
+
+```kairo
+@set_file_target("avx2")
+
+ffi "c" import "fast.h"
+
+pub fn <T> scale(x: T) -> f32 {
+    return twice_avx2(2.0)         // error: generic, and only this level declares 'twice_avx2'
+}
+```
 
 A note points at the header declaration only the line's level has, at the body that every user builds, and at the file's '@set_file_target' line.
 
@@ -3125,6 +3281,11 @@ A use needs the body of the function at compile time: an `eval` function is eval
 ### S117E: 'assert static' is not a statement
 
 A compile-time assertion is spelled `eval assert`. `assert static` is not a spelling of it. The compiler parses the line as `eval assert` so later errors do not cascade.
+
+```kairo
+assert static sizeof u32 == 4     // error S117E
+eval assert sizeof u32 == 4       // fine
+```
 
 **Fix:** Apply the fix-it, or write `eval assert`.
 
