@@ -62,9 +62,9 @@ Every image is an EFI application (subsystem 10). With no `-o` the output is `a.
 
 ## The entry
 
-The entry of a program is `efi_main`, declared `ffi "c"` so that it keeps that name, with the two arguments firmware passes to an image: its handle and the system table. The value it returns is the status firmware gets back.
+A UEFI program starts at `fn main`, as on every target: the start code calls `main` and hands firmware its `i32` as the status, where 0 is `EFI_SUCCESS`. A program that defines `efi_main`, declared `ffi "c"` so that it keeps that name, takes the raw entry instead, with the two arguments firmware passes to an image: its handle and the system table. The value it returns is the status firmware gets back, and a program that defines both starts at `efi_main`.
 
-Start code runs before `efi_main`. It keeps the image handle and the system table, gives the heap its source of pages, points the x86 fault vectors at the runtime, then runs the constructors of static data. `os::uefi::image` returns the two it kept: `image::image_handle()` is the handle of this image and `image::system_table()` the system table.
+Start code runs before `main` or `efi_main`. It keeps the image handle and the system table, gives the heap its source of pages, points the x86 fault vectors at the runtime, then runs the constructors of static data. `os::uefi::image` returns the two it kept: `image::image_handle()` is the handle of this image and `image::system_table()` the system table.
 
 `--entry=<name>` names another entry. That function is then what firmware calls: no start code runs, static data with a constructor is not constructed, the two functions above return null, and the heap is its static buffer alone.
 
