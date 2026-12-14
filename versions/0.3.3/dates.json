@@ -1,0 +1,575 @@
+{
+ "cut": "2026-12-14T12:55:28+00:00",
+ "pages": {
+  "compilence.mdx": {
+   "date": "2026-12-14T03:42:33-05:00",
+   "sha256": "0a2716a6a5005f7746f8c00dfd2e305bb2fc61a0fcd5abc39c4289f3fe3d460b"
+  },
+  "examples/http-server.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "bfc6c5e5d8bc9315276738693d5e51d2e2d5657aab5315264d5553b88540683d"
+  },
+  "index.mdx": {
+   "date": "2026-12-14T03:42:33-05:00",
+   "sha256": "092d194a70bd75ed5e2006424ab65b3c2497e5e2c10fd170020ab477be01cbdf"
+  },
+  "install.mdx": {
+   "date": "2026-12-14T01:16:31-05:00",
+   "sha256": "5a5d0dfc8babfc11b764585be500a3cc8fa9a3b3eab14d7fc93c202cfe339416"
+  },
+  "language/allocators.mdx": {
+   "date": "2026-12-12T00:03:22-05:00",
+   "sha256": "576efc83253b59f282399bb907e90d0f2e79d363899b72040385e88dcd076120"
+  },
+  "language/attributes-builtin.mdx": {
+   "date": "2026-12-14T07:55:14-05:00",
+   "sha256": "4e28354bfeb096bfaf634491f5148c6da180c8d30f9d406ed7281d5455fd1fc7"
+  },
+  "language/attributes.mdx": {
+   "date": "2026-11-24T23:53:42-05:00",
+   "sha256": "10543f236c13da13af489f4e023b1f993d1800db3f6b3d4ecaa2f6c31b4c1100"
+  },
+  "language/c-cpp-abi.mdx": {
+   "date": "2026-12-14T03:42:33-05:00",
+   "sha256": "a808ead7a8947c4be6a73abc1347513c4cc79054ae58bb849026ebdbd0b5876c"
+  },
+  "language/c-cpp-calling.mdx": {
+   "date": "2026-12-14T03:45:40-05:00",
+   "sha256": "a19218df8abf981fdf338fba939006cd039bc4acf383952acbf404cd376cb753"
+  },
+  "language/c-cpp-exceptions.mdx": {
+   "date": "2026-12-12T09:28:40-05:00",
+   "sha256": "e0dfedc6a196b5b1b0048c33d2188a46e90561c21ab8fb4f820711b79fa35da0"
+  },
+  "language/c-cpp-exposing.mdx": {
+   "date": "2026-12-14T07:55:14-05:00",
+   "sha256": "c69dc6d867856120710fd1f700447522494398976905424b991e7f41138dc801"
+  },
+  "language/c-cpp-memory.mdx": {
+   "date": "2026-12-14T03:42:33-05:00",
+   "sha256": "180f6881632d34f4e1e84c880c484b8c4539551e4723a32f9bf076b5c5f58b7f"
+  },
+  "language/c-cpp-toolchain.mdx": {
+   "date": "2026-12-12T22:07:14-05:00",
+   "sha256": "20dfc1f7c52ce5aec711055ff9452fd1abac1ad393e0630414244c12e80c409e"
+  },
+  "language/c-cpp.mdx": {
+   "date": "2026-12-14T03:42:33-05:00",
+   "sha256": "142e1e774521e42278eb5289c9c0d05cd660cdafff66597da61ffea98ddbb748"
+  },
+  "language/casting-implicit.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "ab0f32ba7bd817b8654806d628691519bf9efb946a9caeadbc261ca32bfe1d3c"
+  },
+  "language/casting.mdx": {
+   "date": "2026-12-14T02:47:04-05:00",
+   "sha256": "857abd0f54cfd189774c0907deb611c7d1e94c3dfc68072fe12f703b02ce9e1e"
+  },
+  "language/classes-inheritance.mdx": {
+   "date": "2026-12-13T11:52:44-05:00",
+   "sha256": "333979e159855d5bd248ab195323c6d2fc291c0845289614fa3608715700b92e"
+  },
+  "language/classes-lifecycle.mdx": {
+   "date": "2026-12-12T00:03:22-05:00",
+   "sha256": "0e27fd2c97fb966124b56b8f11047475e5ffa0fbbd74ffb8aef9ad53c48621d1"
+  },
+  "language/classes-out-of-line.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "c0592f4b245179fdf5ef55f537c121628df0a992e69db764899df5440cceedbd"
+  },
+  "language/classes.mdx": {
+   "date": "2026-12-14T07:55:14-05:00",
+   "sha256": "e3189e20bd0c785e106b2fe7d53851f6567e8dee8d2c97d68f18b4ce6c4bc69a"
+  },
+  "language/closures.mdx": {
+   "date": "2026-12-14T01:16:31-05:00",
+   "sha256": "30581b1498b0139a69f58a269e6131d22029df153d4d0195736f9ba6fb5a916d"
+  },
+  "language/collections.mdx": {
+   "date": "2026-12-14T01:16:41-05:00",
+   "sha256": "5106b4e92dcc76aef765febfcb5896cd4b12099bc575ab1a57783df79368b12c"
+  },
+  "language/comments.mdx": {
+   "date": "2026-11-24T23:53:42-05:00",
+   "sha256": "287030b8f52d0d49503ff6ec5944db5182c65c3ef1553e85232ac469ab28818d"
+  },
+  "language/concurrency.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "55299b4d659ad7dc39d2840a4a19de38aa94a3f62c17c5f95740f37c87feba58"
+  },
+  "language/control-flow.mdx": {
+   "date": "2026-12-13T11:52:44-05:00",
+   "sha256": "3317eb8ce1fd58c332dd4dc76f011d1242ed3c8ef51e5a9060657d17b559ee6e"
+  },
+  "language/conversion-lattice.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "01db5320e4b1bfd881363b72ad2dfe405f620df3b818386cdd79e6fa93a46e81"
+  },
+  "language/diagnostics.mdx": {
+   "date": "2026-12-14T07:55:14-05:00",
+   "sha256": "36d938d2f255800292a80243223459bd4d04893922520c3999139b8630325d66"
+  },
+  "language/enums-adt.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "782426e102e44d75773ca5494bfce0b542a9ba5687de635e8ef8855f62c33da1"
+  },
+  "language/enums-plain.mdx": {
+   "date": "2026-12-14T06:35:44-05:00",
+   "sha256": "42fd1e9d2e293ca48566559e4caf23719f598bdf81efc11c00861b666f3bad7a"
+  },
+  "language/enums.mdx": {
+   "date": "2026-12-12T00:03:22-05:00",
+   "sha256": "8c3ef4499865f9bee7306f6a111705061ec97e36f592d5978180cfe63478852c"
+  },
+  "language/eval.mdx": {
+   "date": "2026-12-14T01:16:31-05:00",
+   "sha256": "a7f1bdd399b5c9bfb534e7561d490d3f1c8d45e45ae7c4f7f6bc10d5b2a173d8"
+  },
+  "language/extends.mdx": {
+   "date": "2026-12-13T11:52:44-05:00",
+   "sha256": "5c48af281154f672f772ef71af007693e48850206571226f1ada1066155b27b3"
+  },
+  "language/functions-declarations.mdx": {
+   "date": "2026-12-14T01:16:31-05:00",
+   "sha256": "bee5a98d5df2abce92b0f8aed497a3fcc7841ed4a52982b4ba90e9391af996b4"
+  },
+  "language/functions-generators.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "d99c61ada6e9a75edbbac6ee7353a34d2174932fa8e660fd4022a0d39a93e0f9"
+  },
+  "language/functions-overloading.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "afdb11dbeff46d5c2b31fa294e5b9675134ac7765a28e29e5a34ca254e153648"
+  },
+  "language/functions-parameter-modes.mdx": {
+   "date": "2026-12-12T00:03:22-05:00",
+   "sha256": "8ffbc5c4b71c332a40e140ceeb253333bd468f887cfebd05d75f142b8a1ea18d"
+  },
+  "language/functions-parameters.mdx": {
+   "date": "2026-12-14T04:24:32-05:00",
+   "sha256": "56ca7b85d3f2c3f0812de2738634f011aa06c9e85ff3b63822d009d7786e9f7c"
+  },
+  "language/functions.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "803e10a51a5a55b2a78036cdf6a09410bf6e2a8b21ae6a17373c64a05a35530f"
+  },
+  "language/generics.mdx": {
+   "date": "2026-12-14T01:16:31-05:00",
+   "sha256": "acac95df4ba30aa99ffe4447182f263719f0a8d167371c94fb196db4055657e8"
+  },
+  "language/imports.mdx": {
+   "date": "2026-12-13T05:42:29-05:00",
+   "sha256": "0165af8d938b52a4c51bc08140a699548a8b6b9664a3bec42695705085431cac"
+  },
+  "language/index.mdx": {
+   "date": "2026-11-24T23:53:42-05:00",
+   "sha256": "72c647fafc43182b827c0eaafa2d953161e98fcd7a24fe6268c60c159f365def"
+  },
+  "language/interfaces-requirements.mdx": {
+   "date": "2026-11-24T23:53:42-05:00",
+   "sha256": "3b6e8a6dcd641181b3c1473329869401f1a3b22e7d3f59e9fc2d0ae323980422"
+  },
+  "language/interfaces.mdx": {
+   "date": "2026-12-12T09:23:01-05:00",
+   "sha256": "bd6e3555bc2a4fa39d57f932a1672b258b8168dff1890718a40242066e3cb560"
+  },
+  "language/lane-vectors.mdx": {
+   "date": "2026-12-14T01:16:31-05:00",
+   "sha256": "d0c394435da8e2521e7f5f410d0be76ab4386af1c2e20286b9c99e33a5e9bc07"
+  },
+  "language/macros-builtin.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "4136ce3adf7071f274ca78f7f99d9f37fdbc2f0a679e9adff0b43f2bc997743a"
+  },
+  "language/macros.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "f5e16e6d52efe4b243a4fe634815161fa071dab595cb0d06239d9eb8b5447d1f"
+  },
+  "language/modules.mdx": {
+   "date": "2026-12-12T22:07:22-05:00",
+   "sha256": "81a15d2b33158d541f424dbe831b33d7c565471127361205fbb4fd666f1c5b3f"
+  },
+  "language/moves.mdx": {
+   "date": "2026-12-12T09:23:01-05:00",
+   "sha256": "44cfc245db73ff6895e04cf53ff8e98ee377120fa06fc36f427d7228b8be9276"
+  },
+  "language/nullables.mdx": {
+   "date": "2026-12-14T06:35:44-05:00",
+   "sha256": "99a6b0a1f2594a8038d9ba73151d7c5e21e11e9342512755d54721f55bd58e5a"
+  },
+  "language/operator-overloading.mdx": {
+   "date": "2026-12-14T01:16:31-05:00",
+   "sha256": "01dce2094a3f38ce0009e13ffb193ad7bda345543cb09296a25fc2f4fc619757"
+  },
+  "language/operators.mdx": {
+   "date": "2026-12-14T01:16:46-05:00",
+   "sha256": "481270ec3b7d96efbc146f2e9dae8b0cd98c23ab9aa119caf7da51b3b6071c16"
+  },
+  "language/ownership.mdx": {
+   "date": "2026-12-14T03:42:33-05:00",
+   "sha256": "f419514e553c67f9fc5e5647cff09cd851906f2a45edf5486310545978209944"
+  },
+  "language/panic.mdx": {
+   "date": "2026-12-13T11:52:44-05:00",
+   "sha256": "7c66972de841f8c23c405dbdf8b2a63b542d8eb04e296ee33f39b850171904e7"
+  },
+  "language/pattern-matching.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "2404d4eaf21ea022524ebe7cbdef28f071a9755ceb0707b37613437621f1b608"
+  },
+  "language/pointers.mdx": {
+   "date": "2026-12-14T03:42:33-05:00",
+   "sha256": "802d7e40546eeec1124fe117c95c8a29fb2b4e9db27ddf136f52fb1e0c7526dd"
+  },
+  "language/primitives.mdx": {
+   "date": "2026-12-14T01:16:41-05:00",
+   "sha256": "76443b86d00e7693c91374be0924ae9df5631602fe5274f26ac4b87b3b32b26e"
+  },
+  "language/requires.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "40ab3491a84c04072d0a018849fe9ed353c36be6c3a89aa83b5bd542cd1bfd70"
+  },
+  "language/structures.mdx": {
+   "date": "2026-12-14T07:55:14-05:00",
+   "sha256": "282175136c672f8dce22922ee760be2a0c61551206f1804bdce226c312fa9360"
+  },
+  "language/tether-bounds.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "db8ec2d9b4a48ee51e0b64e1e557776e1450a22c3e1cf2be3ff74c91c7401b22"
+  },
+  "language/tether-internals.mdx": {
+   "date": "2026-12-12T00:03:22-05:00",
+   "sha256": "307bfe7a046527bf347781f3565159099cecc61014990fa7925294aac065380b"
+  },
+  "language/tether-promotion.mdx": {
+   "date": "2026-12-14T03:42:33-05:00",
+   "sha256": "494589901543996ee961f855f44f0b4f31cdbf24ee658c7f2bf409823e9d71a5"
+  },
+  "language/tether-proof-model.mdx": {
+   "date": "2026-11-28T17:42:17-05:00",
+   "sha256": "3d259346fc00b30bc58026bbd4d4b4eb26d688caaef24a8cee7e9ed6fa83fff0"
+  },
+  "language/tether-threading.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "ed95bb83a9dc622c4b194e3427b5382e3fb35bed23614af944a9edd797f3e975"
+  },
+  "language/tether.mdx": {
+   "date": "2026-12-14T03:42:33-05:00",
+   "sha256": "ba46dc27b5a9f8645b0579ca81d3264116d6d311ccc2c3008eddc830e21e76c4"
+  },
+  "language/type-aliases.mdx": {
+   "date": "2026-11-24T23:53:42-05:00",
+   "sha256": "851ed93449bdcfe47959d301e5b9f5ff9bc35ad30f481fbff446e1c10903af55"
+  },
+  "language/type-system.mdx": {
+   "date": "2026-12-13T16:17:47-05:00",
+   "sha256": "e8f1d120312fd30322c5b3af7bffc12d6b1318e55b81263a1a62f35cc90e30ef"
+  },
+  "language/unions.mdx": {
+   "date": "2026-12-13T11:52:44-05:00",
+   "sha256": "2da6b166382b6a77a96b06d63eca19e7c68a211b1f3c31aaa547057c2b916e1b"
+  },
+  "language/unsafe.mdx": {
+   "date": "2026-12-14T03:42:33-05:00",
+   "sha256": "6a0d5dd9386348f83ab18c4f567216aa1beda4d6d256d9f2dd96ca999327a7fa"
+  },
+  "language/variables.mdx": {
+   "date": "2026-12-13T11:52:44-05:00",
+   "sha256": "4d0e87f2c3c006ba40f881f899fa9bc9e93d51921f19ed9e7360f7e78c236ff8"
+  },
+  "language/where.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "e62239d41ba49fbede68787a18d73d093f38d72a5f9439f4995737e14114e175"
+  },
+  "library/core/containers.mdx": {
+   "date": "2026-12-14T01:16:57-05:00",
+   "sha256": "3a75f195ed7d4005cecb5d2cf4912fe0cd8308db37f7a08d3ed324f47b00adbf"
+  },
+  "library/core/coroutines.mdx": {
+   "date": "2026-12-13T11:44:11-05:00",
+   "sha256": "913b2ab8e1f0d77c01d0e41cb5192b65a6187cac6a3a386059db9e617d96d9c6"
+  },
+  "library/core/errors-panics.mdx": {
+   "date": "2026-12-13T11:44:11-05:00",
+   "sha256": "45782223d40c73372f053eac9fe215034a93efdeed9adcb6ff0ee55e1a01364e"
+  },
+  "library/core/formatting.mdx": {
+   "date": "2026-12-14T01:16:57-05:00",
+   "sha256": "42c391e2a2b31ab09ddf4bdeedae38bc8de5f5c2806cc9191afdcfc6873eda39"
+  },
+  "library/core/index.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "e53896c5b84d9d1366e297ce30c368b4721ecfa28ed1ec092ba7e4626badca66"
+  },
+  "library/core/intrinsics.mdx": {
+   "date": "2026-12-12T13:13:07-05:00",
+   "sha256": "560894366ed7b9484360c2bb9ccaf4a97348a9156c131104f2dce6c6e1ab870f"
+  },
+  "library/core/memory-allocation.mdx": {
+   "date": "2026-12-12T04:19:24-05:00",
+   "sha256": "b89d808f81ea28852e8ed239f6e0015072313e1fbf55ac2b2038b65135359306"
+  },
+  "library/core/numbers.mdx": {
+   "date": "2026-12-14T01:16:57-05:00",
+   "sha256": "7c6b2429cb1f1bdd5f9d1534158fd429d0b382707482a93e5e8844824f08eb39"
+  },
+  "library/core/other.mdx": {
+   "date": "2026-12-12T04:19:24-05:00",
+   "sha256": "54362cdd67ad7562c070f101a2c17a019dbe4a297b4210c146fc2931d7b4b4bf"
+  },
+  "library/core/prelude.mdx": {
+   "date": "2026-12-12T04:19:24-05:00",
+   "sha256": "90cbfd7043a161477af923a9e367103a8850c29bf9ed36f5d4bdadeee4109d22"
+  },
+  "library/core/ranges-ordering.mdx": {
+   "date": "2026-12-13T00:30:32-05:00",
+   "sha256": "1457e4790d327bfb9404aa919531894420f00af575dcfcaea87d4a501e3e230e"
+  },
+  "library/core/string.mdx": {
+   "date": "2026-12-13T05:40:32-05:00",
+   "sha256": "3b650d6a4da7260c19e5e1e874bb2b10b32f8655c74caad21c2bdebc4194f664"
+  },
+  "library/index.mdx": {
+   "date": "2026-12-12T04:19:23-05:00",
+   "sha256": "4a1f9d7fa949435d7617d5d7138c88ddf7f3f368117e6cb42b76df2df6c00044"
+  },
+  "library/os/arch.mdx": {
+   "date": "2026-12-13T11:44:11-05:00",
+   "sha256": "5e6c99f15f39c216d9502308773b032c29b38ed393b5b2581a4fede60ace2549"
+  },
+  "library/os/darwin.mdx": {
+   "date": "2026-12-12T04:19:23-05:00",
+   "sha256": "489ba3308cc47d3abb4b1d6f798baf18805e1f2a0d1953fef74d2a4d85eb59c0"
+  },
+  "library/os/freebsd.mdx": {
+   "date": "2026-12-12T04:19:23-05:00",
+   "sha256": "f5bce1af52237ed3e4f037c5ace4ad5048395eec35e5d6e3a43dce885e810b2e"
+  },
+  "library/os/index.mdx": {
+   "date": "2026-12-12T00:03:22-05:00",
+   "sha256": "cd71c24ca4872e5d8c54d3ba3da252c743056018761a5cbc5beeb32d90b2d490"
+  },
+  "library/os/legacy.mdx": {
+   "date": "2026-12-12T04:19:23-05:00",
+   "sha256": "e45f9f539fdf048ae1767a5b04c2d0a2b26af4e0a5c50349d1b621fc7b02a6e4"
+  },
+  "library/os/linux.mdx": {
+   "date": "2026-12-12T04:19:23-05:00",
+   "sha256": "93185d9b96ddddf29495d908b61b1a6116b67f0775e6fcf740678d27088d975c"
+  },
+  "library/os/netbsd.mdx": {
+   "date": "2026-12-12T00:03:22-05:00",
+   "sha256": "15d239bd99bba28aabec2ff504901b36853f4335ce1c7265430444ced954c476"
+  },
+  "library/os/posix.mdx": {
+   "date": "2026-12-12T04:19:23-05:00",
+   "sha256": "5e999f38dcf4b5ba051c5abb5808756954b78477c4601f0c9e173cbc26636b2a"
+  },
+  "library/os/uefi.mdx": {
+   "date": "2026-12-12T04:19:23-05:00",
+   "sha256": "90576c516c115118e43a257a2ead08ba84d16565b5facd377bafe1c7e131b008"
+  },
+  "library/os/wasi.mdx": {
+   "date": "2026-12-12T04:19:23-05:00",
+   "sha256": "d701dc860c1cd51e763cf6a2e17101cd2d5c9db54d38604ebaffe0d811d2d37f"
+  },
+  "library/os/windows.mdx": {
+   "date": "2026-12-12T04:19:23-05:00",
+   "sha256": "0836d8876419cd113341b379c754ba6a6f3811ab63fb3d6e41a9960c41de0474"
+  },
+  "library/os/windows_crt.mdx": {
+   "date": "2026-12-12T04:19:23-05:00",
+   "sha256": "bab66b136e9f5ec02b76b31a281f9e641539d635516890d23df0a737360e0875"
+  },
+  "library/std/cchars.mdx": {
+   "date": "2026-12-12T00:03:22-05:00",
+   "sha256": "af34f583759e911aac79f330d6cd3c5db0e3b13f96bd7498e6a24087f299f4bc"
+  },
+  "library/std/ctypes.mdx": {
+   "date": "2026-12-12T00:03:22-05:00",
+   "sha256": "f5f6ec95f1b5c96a2467b47e6ba257ea8b84fe127204c6572f4b0a4cc67434be"
+  },
+  "library/std/env.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "2e44ab8b1d9feece92f94f0c48533bbc5576dd7cd2833342573071d582fc3c10"
+  },
+  "library/std/index.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "fc76d3e6dc25390fa58354a2ac71fa95c0393d79867709ae914b90f5725de831"
+  },
+  "library/std/io.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "57ea8e0db211ac0813beed11742d5c17a3065f3be6f89c822aebd21acfb92b31"
+  },
+  "library/std/iter.mdx": {
+   "date": "2026-12-12T04:19:24-05:00",
+   "sha256": "5099774f8242ad91a994120fa27b6fc5ab625050a8de8bf4d46f00262efebb25"
+  },
+  "library/std/mem.mdx": {
+   "date": "2026-12-12T04:19:24-05:00",
+   "sha256": "d84e5d6fabb6a06a338b06f2e6ba8a91d42d2d2b6c197f5dbdf04e7fbd653cec"
+  },
+  "library/std/rt-float8.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "90dcfe6542914e351f723cfbdeb1d3eaa652a9d3a949cc44186352a16c00e01d"
+  },
+  "library/std/utility.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "c5c6eec5a7571b6da28b27acd837f0e8cb306e0522d52237d769ae6d25be4b4d"
+  },
+  "library/sys/args.mdx": {
+   "date": "2026-12-12T04:19:23-05:00",
+   "sha256": "de82892a44ce9968f0f0685dad5336573263b4960fdc173eea5b10947fba7974"
+  },
+  "library/sys/cpu.mdx": {
+   "date": "2026-12-13T16:14:42-05:00",
+   "sha256": "89e8ab8cb291077ff528889098614b853682467f48af08d5cddf810d177cb590"
+  },
+  "library/sys/dl.mdx": {
+   "date": "2026-12-13T16:14:42-05:00",
+   "sha256": "32ccd0668503baeb50b2bd71eac1bf16c6c929c7574670eb5942498668ae982b"
+  },
+  "library/sys/env.mdx": {
+   "date": "2026-12-12T04:19:23-05:00",
+   "sha256": "8634338005829d4235b2a82e5286284ae9a95797bb58efe40d9a0067d98d440a"
+  },
+  "library/sys/error.mdx": {
+   "date": "2026-12-13T16:14:42-05:00",
+   "sha256": "b133bd9771a1f12bb467ac41cd86e44830d348b4d262d4b9a33d11ca3acc351a"
+  },
+  "library/sys/fs.mdx": {
+   "date": "2026-12-13T16:14:42-05:00",
+   "sha256": "f2ee5b0b55a0b43412a3d9f38be473c5ebf900271bb141a8683b725ab18a633c"
+  },
+  "library/sys/handle.mdx": {
+   "date": "2026-12-13T16:14:42-05:00",
+   "sha256": "a4b3db597a2c89134a3923a8ebc3f8cddc327d0f4e2da5fa839bdc6aad8f9dea"
+  },
+  "library/sys/index.mdx": {
+   "date": "2026-12-12T04:19:23-05:00",
+   "sha256": "a660c7ad2751c1ae1d8ec2e30f631dac69bbe29f697aaf8f594e0b65cfc15b3b"
+  },
+  "library/sys/info.mdx": {
+   "date": "2026-12-13T16:14:42-05:00",
+   "sha256": "d497a5d0fc4b9736322de043d6388a326e32e81bbf8161bf958fce9c5264a529"
+  },
+  "library/sys/mem.mdx": {
+   "date": "2026-12-13T11:44:11-05:00",
+   "sha256": "610bd1da52eca7b16e60b717bff60753a908994a9fe45a96a97f3e7f15da24fd"
+  },
+  "library/sys/net.mdx": {
+   "date": "2026-12-13T16:14:42-05:00",
+   "sha256": "2779e12a305e38b79aa5cdb92363d4e87f613bb6d63af43aa998df07fd89a86e"
+  },
+  "library/sys/os_str.mdx": {
+   "date": "2026-12-13T16:14:42-05:00",
+   "sha256": "ff0210d023dc13ab99ecb70100cfd15b6de8ab7d9c7572a3408e8d1baec70210"
+  },
+  "library/sys/pipe.mdx": {
+   "date": "2026-12-13T16:14:42-05:00",
+   "sha256": "311bd18e1f8cc675ce47e5481b55f9ccebdcece9d621f71aaac063ba1e76b697"
+  },
+  "library/sys/poll.mdx": {
+   "date": "2026-12-13T16:14:42-05:00",
+   "sha256": "e57c1537c9c4991a6e0c0b2a2a9debe6d6c94b468aa7ff6515a4bd6d86529dc7"
+  },
+  "library/sys/process.mdx": {
+   "date": "2026-12-13T16:14:42-05:00",
+   "sha256": "979f04dee5f2b75fbb00eb30caba1d57776c329a00e59676cc6a78565a3eeeca"
+  },
+  "library/sys/rand.mdx": {
+   "date": "2026-12-12T04:19:23-05:00",
+   "sha256": "5585cf16983df663c2e4149d4b60b3316586f756e865099a0f8f8afb7b045ba0"
+  },
+  "library/sys/signal.mdx": {
+   "date": "2026-12-13T16:14:42-05:00",
+   "sha256": "6493499bb2b7811466175140e001eb874a2f6b030e03f6d2262f72a4a638f3a8"
+  },
+  "library/sys/simd.mdx": {
+   "date": "2026-12-12T04:19:23-05:00",
+   "sha256": "90d7468d95cc52de04da1760474ad67a0d09e9d55fdc169243643ca24651c95e"
+  },
+  "library/sys/sync.mdx": {
+   "date": "2026-12-12T04:19:23-05:00",
+   "sha256": "dd28cb02817f6c5a05a99ce74f9583a56456475b5a16440a59d9e8166c863b3b"
+  },
+  "library/sys/time.mdx": {
+   "date": "2026-12-12T04:19:23-05:00",
+   "sha256": "d2ba6cd0ba3997a1177f15f12fdcc23848ab42e48e2cfa233a80f5f43634ebc2"
+  },
+  "library/sys/tty.mdx": {
+   "date": "2026-12-13T16:14:42-05:00",
+   "sha256": "f735d47686cef25dd1276ea444ca3f7862f807ad2066ede7249b14c80ee99ac1"
+  },
+  "library/sys/user.mdx": {
+   "date": "2026-12-13T16:14:42-05:00",
+   "sha256": "d2d7bcd4811bf836a9b9c27b591c60396bf8ccab2622699bad8a0a2b16442701"
+  },
+  "library/sys/watch.mdx": {
+   "date": "2026-12-13T16:14:42-05:00",
+   "sha256": "fc913dcefc7e8bc9c96312f7062f20b42e4d48206486b4abb892c493d490f94e"
+  },
+  "philosophy.mdx": {
+   "date": "2026-12-14T03:42:33-05:00",
+   "sha256": "deed370cfe67c6f781feb01d930f255078ae10352331288acde213ffb99711e5"
+  },
+  "status.mdx": {
+   "date": "2026-12-14T07:55:14-05:00",
+   "sha256": "72665289d327ff257108e0605d797fb582ff1bb2fa2d666051669845ed51fb43"
+  },
+  "toolchain/bare-metal-x86.mdx": {
+   "date": "2026-12-14T01:16:31-05:00",
+   "sha256": "4922c7685f5049584fa5f55d894681e2f6051e58b2530e5c0d7b15a5c3ee2f51"
+  },
+  "toolchain/bios.mdx": {
+   "date": "2026-12-13T11:44:11-05:00",
+   "sha256": "db4aad57485c06b406bc1142684bc3ff02ecbbbd261d4b10f5a10e5bcde92b29"
+  },
+  "toolchain/debugging.mdx": {
+   "date": "2026-12-12T09:23:01-05:00",
+   "sha256": "b4ae330e1b4b93b3074636aa2411ebb9302c859c8a61dd199ff4b414288de8ea"
+  },
+  "toolchain/kairo.mdx": {
+   "date": "2026-12-14T07:55:14-05:00",
+   "sha256": "326ddf64216057380e61a47405f7de4473e386b50fab80578dbd05c8cb0be8f3"
+  },
+  "toolchain/kals.mdx": {
+   "date": "2026-12-14T01:16:37-05:00",
+   "sha256": "e594049c8da2a55d1356b5f3a02a456056207b07a596d2ee653b66b31af480eb"
+  },
+  "toolchain/kbld.mdx": {
+   "date": "2026-11-24T23:53:42-05:00",
+   "sha256": "4a05f4acac5f2ecd0c126716caedbe6a03c3ce3a129a89910d86a8acc01b4c80"
+  },
+  "toolchain/kcc.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "c0a2be7fd77776b97ee6844b9eb232617d3cd002ecff933b62c928de776d3d1f"
+  },
+  "toolchain/kfmt.mdx": {
+   "date": "2026-12-07T09:40:28-05:00",
+   "sha256": "c08c81959637feac821ad5c47f8fc12a75e9cd7cf66b6bfeff57a5aa2b09d1c8"
+  },
+  "toolchain/kld.mdx": {
+   "date": "2026-12-14T01:16:31-05:00",
+   "sha256": "57bfbdc36d8b039714083ed0d1e2d6092fd00fe172d7685c52d0c23e6615c542"
+  },
+  "toolchain/kpkg.mdx": {
+   "date": "2026-11-24T23:53:42-05:00",
+   "sha256": "89c692f5226f226b61d9d98b15c2c1568db00cc6acc7850ab13153990e3a4679"
+  },
+  "toolchain/ksys.mdx": {
+   "date": "2026-12-12T12:08:59-05:00",
+   "sha256": "638c87bdbab5bb53afaff17d1d29cfcdc9d788354ba7964e4c742703255fdcec"
+  },
+  "toolchain/uefi.mdx": {
+   "date": "2026-12-14T07:55:14-05:00",
+   "sha256": "4442bc11158bcad8235cfb781c0bf0b7b70cd7ee3e114952218b3c2ca5339df8"
+  },
+  "welcome.mdx": {
+   "date": "2026-12-12T00:03:22-05:00",
+   "sha256": "66accfe86318bb187ded656a2653c8b661aeb7d659f769fe41f133dd2f871a76"
+  }
+ },
+ "release": "0.3.3",
+ "seed": "0.3.2"
+}

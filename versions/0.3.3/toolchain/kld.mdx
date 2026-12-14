@@ -1,0 +1,30 @@
+---
+title: kld
+description: "kld, the Kairo linker driver: defaults to LLD for ELF, Mach-O, PE/COFF and WASM targets and checks two ABI properties of Kairo objects at link time."
+---
+
+# kld
+
+`kld` is the linker of the Kairo toolchain: LLD, run in-process, for ELF, Mach-O, PE/COFF (including MinGW) and WebAssembly. You rarely call it yourself. `kairo` and `kcc` link through it, and the toolchain ships no separate `ld.lld`.
+
+```sh
+kld -flavor gnu -o app main.o foo.o   # ELF
+kld -flavor link /out:app.exe main.obj
+```
+
+`-flavor` takes the same values as `lld`: `gnu` (ELF), `darwin` (Mach-O), `link` (COFF), `wasm` and `mingw`. Everything else is lld's own command line.
+
+## When it runs
+
+Normally the compiler links inside its own process and `kld` is not started. `kld` runs as a separate process when:
+
+- the link needs lld options that change global state (`-mllvm`, `--plugin-opt=-...`);
+- an earlier in-process link in the same run failed in a way that left lld unable to run again.
+
+For these the compiler looks for `kld` in the same `bin/` directory as itself, and a missing `kld` is a fatal error naming the path.
+
+## The C++ ABI check
+
+`kairo` and `kcc` record a small ABI note in each object they produce. At link time `kld` checks two things across those notes: that objects using a `@preserve_*` calling convention were built by the same LLVM major, and that the objects agree on whether the global allocator is set. A mismatch is a link error naming the objects. Settings that change type layout (`-fno-rtti` against `-frtti`) are not compared. See [ABI Compatibility](/docs/language/c-cpp-abi/#link-time-abi-verification) and [kairo, kcc & Cross-compilation](/docs/language/c-cpp-toolchain/).
+
+A `wasm32-wasip2` program is a component. `kld` links the core module with `wasm-ld` and wraps it with `wasm-component-ld`, which ships in `bin/` of every host archive except `armv7-windows-gnu`. It runs `$KAIRO_WASM_COMPONENT_LD` when that names a file, else the toolchain's own `bin/wasm-component-ld`, else the first one on `PATH`; with none, the link fails and says where it looked.

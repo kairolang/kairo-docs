@@ -1,0 +1,136 @@
+---
+title: "BIOS programs"
+description: "The BIOS interrupt services and data structures a real-mode program uses: video, VBE, disk, memory map, keyboard, time, PCI and the BIOS data area."
+sidebarLabel: "BIOS programs"
+order: 9
+---
+
+```kairo
+import os::legacy::int10
+
+fn main() -> i32 {
+    unsafe int10::teletype('A' as u8)
+    return 0
+}
+```
+
+`os::legacy` holds what firmware older than UEFI gives a program. This page covers the BIOS areas. The family exists on an x86 target with no operating system ([Bare-metal x86](/docs/toolchain/bare-metal-x86/)); on any other target its areas declare nothing.
+
+A family module declares nothing: import a name from one of its areas.
+
+A BIOS program keeps the prelude and is built without `--freestanding`: the toolchain gives it start code, a heap over the BIOS's memory map and crash output on the serial port, as [Bare-metal x86](/docs/toolchain/bare-metal-x86/#targets) describes. Only a boot sector is built with `--freestanding`, since its 510 bytes hold neither the start code nor the builtin library. A boot sector keeps the crash output: an `assert` or an index past the end writes its message to the serial port, and the code is linked only when the program can reach it. A program may define its own `memcpy`, `memmove`, `memset`, `memcmp`, `strlen` or `abort`; the toolchain's are used only when it does not.
+
+## Areas
+
+| Area | Service | Constants | Functions | Types |
+| --- | --- | --- | --- | --- |
+| `int10` | video: modes, cursor, teletype output | 23 | 5 | 0 |
+| `vbe` | VESA BIOS Extensions: controller and mode information, mode set | 38 | 4 | 2 |
+| `int13` | disk: CHS and LBA reads, drive parameters, the boot drive | 35 | 9 | 2 |
+| `int15` | system: the E820 address map, memory sizes, the A20 gate, APM power off | 26 | 7 | 1 |
+| `int16` | keyboard | 16 | 3 | 0 |
+| `int1a` | timer ticks, the real-time clock, the PCI BIOS | 22 | 5 | 0 |
+| `bda` | the BIOS data area at `0x400` | 10 | 1 | 1 |
+
+The constants are the function numbers, status codes and flag bits of each service, such as `int13::EXT_READ`, `int15::E820_USABLE` and `vbe::MODE_LINEAR`. The types are the structures the BIOS reads and writes: `int15::E820Entry`, `int13::DiskAddressPacket`, `int13::DriveParameters`, `vbe::VbeInfoBlock`, `vbe::ModeInfoBlock` and `bda::Bda`. Constants and types are available on all three bare-metal x86 targets, so a protected-mode kernel can read a memory map its loader collected.
+
+## How a BIOS call works
+
+A BIOS service is reached with a software interrupt in real mode. The caller puts the function number and the arguments in registers and executes `int 0x10`, `int 0x13` and so on; the BIOS answers in registers, and most services set the carry flag on failure.
+
+Each function in these areas loads the registers for one service, raises the interrupt and returns what the BIOS returned: a status byte, a value, or a structure filled through a pointer. Nothing is retried and nothing panics. Every function is `unsafe`.
+
+The functions exist on the 32-bit targets and work only in real mode, so call them from `i686-unknown-none-code16` code. They rely on three conditions, all of which hold in a [boot-sector image](/docs/toolchain/bare-metal-x86/#boot-sector):
+
+- DS, ES and SS are 0. A service that takes a far pointer gets segment 0, so a buffer is named by its address.
+- A buffer lies in the first MiB: a call that takes one refuses a buffer that reaches past it. A packet or parameter block the BIOS reads (a disk address packet, for one) lies below 64 KiB.
+- The code runs from memory it can write. The interrupt routine stores the interrupt number into its own instruction before each call.
+
+## `int10`
+
+`teletype(ch)` writes a character at the cursor and advances it; carriage return, line feed, backspace and bell act as controls. `set_mode` and `get_mode` change and read the video mode (`MODE_TEXT_80X25`, `MODE_320X200_256`). `set_cursor` and `get_cursor` move and read the cursor of a page.
+
+## `vbe`
+
+`get_info` fills a `VbeInfoBlock` and `get_mode_info` a `ModeInfoBlock`; `set_mode` and `get_mode` change and read the mode. Each returns the AX value of the call, and `STATUS_OK` means success. For a linear framebuffer, set a mode with `MODE_LINEAR` and read `phys_base_ptr`, `bytes_per_scan_line`, `x_resolution`, `y_resolution` and `bits_per_pixel` from its `ModeInfoBlock`.
+
+## `int13`
+
+`read_chs` reads sectors by cylinder, head and sector. `has_extensions` says whether the drive takes the LBA calls; `packet` fills a `DiskAddressPacket` and `read_ext` reads what it describes. Both reads return the status byte, and `STATUS_OK` is success. `parameters` and `ext_parameters` report the drive's geometry and size, and `reset` resets its controller.
+
+`boot_drive()` is the drive the BIOS booted from, kept by the start code of a boot-sector image. `chain(address, drive)` jumps to code loaded at `address` with the drive in DL, the way the BIOS enters a boot sector, and does not return.
+
+### Loading a second stage
+
+A boot sector has room for little more than a loader. This one reads the eight sectors after itself to `0x7E00` and jumps there:
+
+```kairo
+// stage1.k
+import os::legacy::int13
+
+fn main() -> i32 {
+    var d = unsafe int13::boot_drive()
+    if unsafe int13::read_chs(d, 0, 0, 2, 8, unsafe (0x7E00 as usize as unsafe *void)) == int13::STATUS_OK {
+        unsafe int13::chain(0x7E00, d)
+    }
+
+    return 1
+}
+```
+
+The second stage is a flat image, whose default base for 16-bit code is `0x7E00`. Its code is capped at 64 KiB; the link fails past it. A boot sector that loads a second stage past 64 KiB reads it in pieces, each into its own segment (`int13` function 42h with a disk address packet that names the segment):
+
+```sh
+kairo stage1.k --target=i686-unknown-none-code16 --freestanding -Oz --image=boot-sector -o stage1.img
+kairo stage2.k --target=i686-unknown-none-code16 --freestanding -Oz --image=flat -o stage2.bin
+cat stage1.img stage2.bin > disk.img
+truncate -s 64K disk.img
+qemu-system-i386 -drive format=raw,file=disk.img
+```
+
+## `int15`
+
+`e820(entry, next)` returns one range of the address map per call. Start with `next` 0; the walk ends when the call returns 0 or leaves `next` 0:
+
+```kairo
+import os::legacy::int15
+
+fn usable_ranges() -> u32 {
+    var e: int15::E820Entry
+    var next: u32 = 0
+    var n: u32 = 0
+    while true {
+        if unsafe int15::e820(unsafe &e, unsafe &next) == 0 {
+            break
+        }
+
+        if e.kind == int15::E820_USABLE {
+            n += 1
+        }
+
+        if next == 0 {
+            break
+        }
+    }
+
+    return n
+}
+```
+
+An entry has `base`, `length`, `kind` (`E820_USABLE`, `E820_RESERVED`, `E820_ACPI_RECLAIMABLE`, `E820_ACPI_NVS`, `E820_UNUSABLE`) and `attributes`.
+
+The start code of a 16-bit program walks the same map once, before `main`, and gives the heap every usable region the map lists, reached through unreal mode. Some BIOS services leave unreal mode (the extended-memory copy of `int15`, for one), and each call here restores it before it returns.
+
+`ext_memory_kb` and `memory_e801` are the older memory-size calls. `a20_enable`, `a20_disable` and `a20_status` drive the A20 gate through the BIOS. `apm_power_off` turns the machine off through APM and returns only when the BIOS refuses.
+
+## `int16`
+
+`read_key` waits for a key and returns its scan code in the high byte and its character in the low byte. `peek_key` returns the next key without removing it, or 0 when none waits. `shift_flags` returns the shift state (`SHIFT_CTRL`, `SHIFT_ALT`, `SHIFT_CAPS_LOCK`). While threads run, `read_key` polls for the key and lets the other threads run in between.
+
+## `int1a`
+
+`ticks` is the timer tick count since midnight, about 18.2 ticks a second. `rtc_time` and `rtc_date` read the real-time clock in BCD. `pci_last_bus` reports whether a PCI BIOS is present and its last bus number, and `pci_read_config` reads a configuration dword of a device.
+
+## `bda`
+
+`bda::get()` is a pointer to the BIOS data area, the `Bda` structure at `0x400`: the serial and parallel port addresses, the equipment word, the conventional memory size, the keyboard buffer, the video mode and cursor positions, and the timer tick count. It is readable from any mode that maps low memory.
