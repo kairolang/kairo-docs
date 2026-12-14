@@ -102,15 +102,17 @@ Pass the earlier argument explicitly when its default is not a constant.
 
 ## Void parameters
 
-A parameter of type `void` takes no register or stack slot: a call passes nothing for it, but the argument expression is still evaluated, in order. A value of any zero-sized type, such as an empty struct, can be passed for a `void` parameter; it is evaluated and discarded.
+A parameter of type `void` takes no register or stack slot: a call passes nothing for it, but the argument expression is still evaluated, in order. A value of any zero-sized type, such as an empty struct, can be passed for a `void` parameter; it is evaluated and discarded. A runtime-sized array is never zero-sized, so it is not accepted there.
 
 ```kairo
 import std::io
 
+struct Marker { }
+
 fn log(a: void, x: i32) -> i32 { return x }
 
 fn main() {
-    std::io::println(f"{log((), 3)}")
+    std::io::println(f"{log((), 3)} {log(Marker {}, 3)}")
 }
 ```
 
