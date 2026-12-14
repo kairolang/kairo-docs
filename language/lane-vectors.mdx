@@ -199,7 +199,7 @@ The forms are generic over the type in `<>`. They are recognized by name and dec
 | `__builtin_simd_shuffle<R>(a, b, [i0, i1, ...])` | `R` | see below |
 | `__builtin_simd_lookup<V>(t, idx)` | `V` | see below |
 
-A form on a lane kind it does not take is an error (SC001E) that says which kinds it takes: a mask in `min`, unsigned lanes in `abs`, integer lanes in `sqrt` or `fma`, float lanes in `reduce_and`.
+A form on a lane kind it does not take is an error (SC422E) that says which kinds it takes: a mask in `min`, unsigned lanes in `abs`, integer lanes in `sqrt` or `fma`, float lanes in `reduce_and`.
 
 Float `min` and `max` follow IEEE 754-2019 `minimum` and `maximum`: a NaN lane gives a NaN, and `-0.0` orders below `+0.0`. Integer `min` and `max` order by the lane type, so `0xFF` is above `0x01` in `u8` lanes and `-1` is below `1` in `i8` lanes. `abs` of the most negative integer is that integer, as for scalars; `abs` of a float clears the sign bit. `sqrt` is correctly rounded on every target. `fma` is one rounding everywhere, whatever the flags, so `fma(0.1, 10.0, -1.0)` in `f64` is `2^-54` where the separate multiply and add give 0.
 
@@ -343,7 +343,7 @@ A program is entitled to the default floating-point environment: round to neares
 
 Argument passing for a 256-bit or 512-bit vector depends on the CPU features of the code that makes or receives the call. A caller and a callee built with different features would disagree about where the vector is, so Kairo refuses the combinations that could. Using a vector in a function, in a local, a field or through a pointer needs no feature at all.
 
-- Between two functions of one file, a 256- or 512-bit vector, or a record or mask that holds one, passes by value only when both are built with the same features (error SC001E at the call). With a different `@target` on the two, pass a pointer.
+- Between two functions of one file, a 256- or 512-bit vector, or a record or mask that holds one, passes by value only when both are built with the same features (error SC436E at the call). With a different `@target` on the two, pass a pointer.
 - A function other files can call, that is not `inline` or generic, takes or returns such a vector by value only when the file's CPU level has the feature the width needs (`avx` for 256 bits, `avx512f` for 512 bits on x86-64). Otherwise mark it `priv`, `inline` or pass a pointer. The same rule applies to a call of an imported C or C++ function that takes one, and to an `@export` function.
 - A function value (a function pointer or a closure) of a type that passes such a vector follows the same rule.
 - An `inline` or generic function that takes such a vector by value can be called from a `@target` function whose features differ: the call adapts and inlines into the caller.
@@ -352,7 +352,7 @@ Argument passing for a 256-bit or 512-bit vector depends on the CPU features of 
 With no `--mcpu` the build's CPU level is the host's, so a signature that compiles on an AVX2 machine is an error in a baseline build (`--mcpu=baseline`). The 128-bit widths and every target whose by-value form does not depend on features (AArch64, RISC-V and most others) have no restriction.
 
 ```text
-error [SC001E]: 'exported' is visible outside this file and takes '__builtin_f32x8' by value, which needs 'avx' at this file's CPU level
+error [SC436E]: 'exported' is visible outside this file and takes '__builtin_f32x8' by value, which needs 'avx' at this file's CPU level
   note: mark it 'inline' or 'priv', or pass a pointer
 ```
 
@@ -397,6 +397,9 @@ Every other imported vector stays opaque: plain `char` or `bool` lanes, 128-bit 
 | SC291E | a constant lane index outside the vector |
 | SC116E | a lane vector or mask as a generic value parameter type |
 | SC036E, SC081E | an f-string spec the lane type does not take; an unproven nullable |
-| SC001E | a form on the wrong lane kind, a wrong shuffle, a bad by-value use, a call that needs target features |
+| SC422E | a form on a kind of lane it does not take |
+| SC427E, SC428E, SC429E, SC430E | operands of the wrong type, and shuffle indices that are not a list literal, out of range or not constants |
+| SC433E, SC434E | a call, or a function value, that needs target features the caller lacks |
+| SC436E | a vector passed by value between two CPU levels |
 
 Each code has an explanation: `kairo --explain SC291E`.

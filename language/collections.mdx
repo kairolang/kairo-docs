@@ -185,7 +185,7 @@ var t = S{ xs: [1, 2] }        // compile error: stored in a field
 The fix is the same in every case: use `[T]` so the elements are owned, or bind the literal to a `var` first and use that.
 
 > [!WARNING]
-> A slice literal or a temporary vector passed to a function that stores the slice is an error (SC001E) when the function's own body stores it, directly, through a local or through another call. A store the compiler does not follow is not caught: a call through a function value, a virtual method or a closure, a function from a precompiled library, or an element pushed into a container the callee reaches.
+> A slice literal or a temporary vector passed to a function that stores the slice is an error (SC484E) when the function's own body stores it, directly, through a local or through another call. A store the compiler does not follow is not caught: a call through a function value, a virtual method or a closure, a function from a precompiled library, or an element pushed into a container the callee reaches.
 
 ### Slices in fields
 

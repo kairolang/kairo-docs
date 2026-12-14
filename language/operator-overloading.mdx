@@ -431,7 +431,7 @@ C++ sees the forms as `__kairo_op_get` and `__kairo_op_set`, and the class gets 
 
 ## Unsafe operators
 
-An operator declared `unsafe` is never called by operator syntax, in any scope, and declaring one warns (SC001W). A subscript is the exception: `unsafe v[i]` calls an unsafe `op []` or `op []=`, and declaring one does not warn. It is called through the explicit form: `unsafe a.op+(b)`, or `a.op+(b)` inside an unsafe context. Where a safe operator with the same parameters exists, `a + b` calls the safe one. See [Unsafe operators](/docs/language/unsafe/#unsafe-operators).
+An operator declared `unsafe` is never called by operator syntax, in any scope, and declaring one warns (SC487W). A subscript is the exception: `unsafe v[i]` calls an unsafe `op []` or `op []=`, and declaring one does not warn. It is called through the explicit form: `unsafe a.op+(b)`, or `a.op+(b)` inside an unsafe context. Where a safe operator with the same parameters exists, `a + b` calls the safe one. See [Unsafe operators](/docs/language/unsafe/#unsafe-operators).
 
 ## Finally Operator
 

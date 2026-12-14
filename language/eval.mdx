@@ -280,7 +280,7 @@ Inside an `eval fn` the whole function already runs at compile time, so an `eval
 
 ## Eval Assert
 
-`eval assert cond, "message"` checks a condition at compile time. A false condition is a compile error that shows the message, which is optional. `eval assert` is the only spelling: the older `assert static` is an error (S001E) whose fix-it rewrites it to `eval assert`.
+`eval assert cond, "message"` checks a condition at compile time. A false condition is a compile error that shows the message, which is optional. `eval assert` is the only spelling: the older `assert static` is an error (S117E) whose fix-it rewrites it to `eval assert`.
 
 ```kairo
 eval assert sizeof usize >= 4, "usize holds a pointer"

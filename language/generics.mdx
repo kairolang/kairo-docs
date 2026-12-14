@@ -172,7 +172,7 @@ width<u8>()    // 1
 width<i32>()   // 4
 ```
 
-The primary can be declared without a body, `fn <T> width() -> i32`. Then only the specialized arguments can be used, and any other is an error at the call (SC001E).
+The primary can be declared without a body, `fn <T> width() -> i32`. Then only the specialized arguments can be used, and any other is an error at the call (SC496E).
 
 Two specializations whose arguments differ only in pointer kind (`pick<*P>`, `pick<unsafe *P>`) are one specialization to the backend and an error (R052E); so is a class specialization pair `class <> V<*P>` / `class <> V<unsafe *P>`.
 

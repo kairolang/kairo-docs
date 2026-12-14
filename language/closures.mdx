@@ -232,7 +232,7 @@ var nested_mixed = fn () -> fn(i32) -> i32 {
 
 ## Tether and Lifetime Safety
 
-The compiler reports this escape (SC001E) when a closure that captures a local or parameter by pointer is returned or stored past the variable.
+The compiler reports this escape (SC484E) when a closure that captures a local or parameter by pointer is returned or stored past the variable.
 
 [Tether](/docs/language/tether/) tracks closure captures the same way it tracks any other borrow. If a closure captures a variable by pointer and the closure outlives the variable, Tether reports a hard error that names the fix: [promoting](/docs/language/tether-promotion/) the capture to a smart pointer (shared, weak, or unique). Tether applies that change only when [`-ftether-writes`](/docs/language/tether-proof-model/#-ftether-writes) is given, and reports a warning in place of the error.
 

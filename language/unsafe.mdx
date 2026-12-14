@@ -190,13 +190,13 @@ fn main() {
 }
 ```
 
-A call without the prefix never selects an unsafe overload. Outside an unsafe context, a call whose only matching overloads are unsafe is an error (SC001E), with a fix-it that adds the prefix:
+A call without the prefix never selects an unsafe overload. Outside an unsafe context, a call whose only matching overloads are unsafe is an error (SC467E), with a fix-it that adds the prefix:
 
 ```kairo
-var unsafe *r = as_raw(&x)        // error [SC001E]: 'as_raw' is declared 'unsafe': the call must be prefixed with 'unsafe'
+var unsafe *r = as_raw(&x)        // error [SC467E]: 'as_raw' is declared 'unsafe': the call must be prefixed with 'unsafe'
 ```
 
-Inside an unsafe context (an `unsafe { }` block, `unsafe (e)`, the body of an unsafe function), a call without the prefix reaches a function whose only matching overloads are unsafe. When a safe and an unsafe overload both match, the call without the prefix selects the safe one and warns (SC001W), with a fix-it to `unsafe f(x)`: with two candidates the choice is written at the call.
+Inside an unsafe context (an `unsafe { }` block, `unsafe (e)`, the body of an unsafe function), a call without the prefix reaches a function whose only matching overloads are unsafe. When a safe and an unsafe overload both match, the call without the prefix selects the safe one and warns (SC469W), with a fix-it to `unsafe f(x)`: with two candidates the choice is written at the call.
 
 | Call | Only an unsafe overload matches | A safe and an unsafe overload match |
 |---|---|---|
@@ -228,24 +228,24 @@ A subscript follows the same rule. `unsafe v[i]` selects the unsafe `op []`, and
 | `v[i]` inside an unsafe context | The unsafe one | The safe one, with a warning |
 | `unsafe v[i]` | The unsafe one | The unsafe one |
 
-When the place form of a split subscript exists only as an unsafe overload and the use is soft (`&v[i]`, a receiver, a store through a setter that has a safe read form), the error is SC001E with a note at the declaration and no fix-it, since the call may be a mistake. On a builtin array or through an unsafe pointer, `unsafe p[i] = x`, `unsafe p[i] += x` and `&unsafe p[i]` compile.
+When the place form of a split subscript exists only as an unsafe overload and the use is soft (`&v[i]`, a receiver, a store through a setter that has a safe read form), the error is SC467E with a note at the declaration and no fix-it, since the call may be a mistake. On a builtin array or through an unsafe pointer, `unsafe p[i] = x`, `unsafe p[i] += x` and `&unsafe p[i]` compile.
 
 ### Unsafe operators
 
-Apart from a subscript ([Unsafe functions](#unsafe-functions)), operator syntax never calls an unsafe operator, in any scope: `a + b`, `unsafe { a + b }` and `unsafe (a + b)` select a safe `op +` or are an error (SC001E). An unsafe operator is called through its explicit form, `unsafe a.op+(b)`, or `a.op+(b)` inside an unsafe context. Declaring an unsafe operator warns (SC001W) that operator syntax does not reach it.
+Apart from a subscript ([Unsafe functions](#unsafe-functions)), operator syntax never calls an unsafe operator, in any scope: `a + b`, `unsafe { a + b }` and `unsafe (a + b)` select a safe `op +` or are an error (SC468E). An unsafe operator is called through its explicit form, `unsafe a.op+(b)`, or `a.op+(b)` inside an unsafe context. Declaring an unsafe operator warns (SC487W) that operator syntax does not reach it.
 
 ```kairo
 struct V { var x: i32 }
 
 extend V {
-    fn op +(self, o: V) unsafe -> V { return V{x: self.x + o.x} }   // warning [SC001W]
+    fn op +(self, o: V) unsafe -> V { return V{x: self.x + o.x} }   // warning [SC487W]
 }
 
 fn main() {
     var a = V{x: 1}
     var b = unsafe a.op+(a)           // the unsafe operator
     unsafe { var c = a.op+(a) }       // also fine
-    var d = a + a                     // error [SC001E]: operator syntax never calls it
+    var d = a + a                     // error [SC468E]: operator syntax never calls it
 }
 ```
 

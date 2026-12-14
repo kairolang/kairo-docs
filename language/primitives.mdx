@@ -83,7 +83,7 @@ Extended-width integers are always stack-allocated they are value types, not hea
 
 ## Floating-Point
 
-All floating-point types except `f80` follow the IEEE 754 standard. A float literal takes the type expected by its context and must fit it. With no expected type the default is `f64`; only if the value does not fit `f64` does the compiler fall back to the smallest float type that can hold it, up to `f512`. A literal fits when its value, rounded to the type, is finite: `var h: f16 = 70000` is an error (SC075E), while `65519` rounds to `65504` and fits. A float literal that is too small for its type and rounds to zero is a warning (SC001W) that names the rounded value, with a fix-it: `var h: f16 = 1e-10` rounds to `0.0`. `f8e4m3` and `f8e5m2` literals keep their own overflow rule (below), and `f256` and `f512` literals are not range-checked.
+All floating-point types except `f80` follow the IEEE 754 standard. A float literal takes the type expected by its context and must fit it. With no expected type the default is `f64`; only if the value does not fit `f64` does the compiler fall back to the smallest float type that can hold it, up to `f512`. A literal fits when its value, rounded to the type, is finite: `var h: f16 = 70000` is an error (SC075E), while `65519` rounds to `65504` and fits. A float literal that is too small for its type and rounds to zero is a warning (SC490W) that names the rounded value, with a fix-it: `var h: f16 = 1e-10` rounds to `0.0`. `f8e4m3` and `f8e5m2` literals keep their own overflow rule (below), and `f256` and `f512` literals are not range-checked.
 
 | Type | Size | Precision | C++ Equivalent |
 |---|---|---|---|
