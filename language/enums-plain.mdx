@@ -73,7 +73,7 @@ A combination no variant names (`Read | Execute`, 5 above) is not a value of a [
 
 ## Underlying Type
 
-The default underlying type is `u32`. A variant whose value does not fit it is [SC128E](/docs/language/diagnostics/#sc128e-an-enum-discriminant-does-not-evaluate-or-does-not-fit), and the note names the type to write after `derives` (`enum Big derives u64 { ... }`). The type is never widened by itself.
+A closed enum without `derives` is stored in the narrowest unsigned integer that holds every variant's value: `u8` when none is above 255, `u16` up to 65535, `u32` above that. An `@open` enum is `u32`. A variant whose value does not fit `u32` is [SC128E](/docs/language/diagnostics/#sc128e-an-enum-discriminant-does-not-evaluate-or-does-not-fit), and the note names the type to write after `derives` (`enum Big derives u64 { ... }`). No enum is stored wider than `u32` unless `derives` names a wider type.
 
 Specify an explicit underlying type with `derives` followed by an integer type:
 
@@ -103,14 +103,14 @@ For untagged memory overlays where you manage the active member yourself, use [U
 
 ## Casting
 
-Plain enum values can be [cast](/docs/language/casting/#plain-enums) to their underlying integer type and back:
+Plain enum values can be [cast](/docs/language/casting/#plain-enums) to an integer type and back. A closed enum without `derives` casts to any integer type that holds every one of its values, and an integer casts back from the enum's own underlying type:
 
 ```kairo
 enum Direction { North, East, South, West }
 
 fn main() -> i32 {
     var dir = Direction::North
-    var raw = dir as u32           // 0
+    var raw = dir as u8            // 0
 
     var back = raw as Direction    // Direction::North
     return 0
