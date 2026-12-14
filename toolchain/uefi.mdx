@@ -76,6 +76,7 @@ A UEFI target keeps the builtin library and the prelude: strings, vectors, maps,
 - A crash (an index out of bounds, memory exhaustion) writes its message to the firmware console and leaves through the boot services' `Exit` with `EFI_ABORTED`, which gives control back to firmware. After `ExitBootServices` the message goes to the first serial port on x86, and the processor stops.
 - On x86 a CPU fault (a divide error, an invalid opcode, a general protection fault, a page fault) does the same with its own message, `kairo: divide error (#DE)` for the first, or calls the program's `@signal_handler` when it has one, on a stack of its own.
 - Built with `--freestanding`, an application has no start code and no system table: on x86 a crash writes to the first serial port and the processor stops, and on other architectures the processor stops with no message. The program's own `memcpy`, `memmove`, `memset`, `memcmp`, `strlen` or `abort` replace the toolchain's.
+- A `thread` variable is per thread under `--freestanding` as well: each thread has its own copy, and the start code runs the constructors of static data before `main`.
 - The destructors of static data do not run when the image leaves.
 - `sys::signal` works: a program watches, raises and ignores signals through a stand-in pipe, and a POSIX default action ends through the crash path above. CPU faults still reach `@signal_handler` only.
 
