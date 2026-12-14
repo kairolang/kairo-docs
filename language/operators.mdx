@@ -54,7 +54,7 @@ var d = 2 ^^ 0.5      // error: the exponent must be an integer
 
 ### Integer overflow
 
-Integer arithmetic wraps around, signed and unsigned, in every build: `+`, `-`, `*`, unary `-`, `~`, `++`, `--`, the shifts and their compound assignments compute modulo 2<sup>N</sup> of the operand's type. Overflow is never undefined behavior and never a crash. Division and remainder by zero crash the program.
+Integer arithmetic wraps around, signed and unsigned, in every build: `+`, `-`, `*`, unary `-`, `~`, `++`, `--`, the shifts and their compound assignments compute modulo 2<sup>N</sup> of the operand's type. Overflow is never undefined behavior and never a crash. An integer division or remainder whose divisor is 0 at compile time does not compile ([SC470E](/docs/language/diagnostics/#sc470e-integer-division-or-remainder-by-zero)): a literal, a `const` or `eval` value, or `sizeof` of a zero-sized type, judged per instance in a generic. A divisor that is 0 only at run time crashes the program.
 
 See [Primitives](/docs/language/primitives/#overflow-behavior) for full details on numeric type behavior.
 
