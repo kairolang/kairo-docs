@@ -16,6 +16,7 @@ A built-in attribute is one the compiler handles itself, with no `macro @name` d
 |---|---|---|---|
 | [`@packed`](#packed-and-align) | class, struct, union | none | Remove padding between members |
 | [`@align(N)`](#packed-and-align) | class, struct, union, field, variable | `N`: a power of two | Raise the minimum alignment to `N` bytes |
+| [`@overlap`](#overlap) | field | none | Mark a zero-sized field that shares storage with the next field |
 | [`@layout(declared)`](#layoutdeclared) | class, struct, enum with payloads | `declared` | Keep the fields in declared order |
 | [`@layout(c)`](#layoutc) | struct | `c` | Keep the fields in declared order; every field must be plain data |
 | [`@relocatable`](#relocatable) | class, struct, union | none | Pass and return the record in registers where its layout allows |
@@ -87,6 +88,18 @@ The layout the compiler computes for `sizeof` and `alignof` in a declaration-sco
 See [Classes](/docs/language/classes/#memory-layout-and-allocation) and [Structures](/docs/language/structures/#memory-layout) for layout details.
 
 `@packed` and `@align` keep the declared field order.
+
+### `@overlap`
+
+`@overlap` marks a zero-sized field that shares storage with the next field.
+
+```kairo
+struct Marker { }
+struct Tagged { @overlap var m: Marker; var x: u8 }   // sizeof 1: 'm' takes no byte
+struct Same { var m: Marker; var x: u8 }              // the same layout: every zero-sized field overlaps
+```
+
+A zero-sized field takes no byte whether or not it carries the attribute, so on such a field `@overlap` states what the layout does and changes nothing. It never moves a field that takes bytes: on a field with a size, or a field of a generic record that is zero-sized only in some instances, it is [SC443E](/docs/language/diagnostics/#sc443e-overlap-on-a-field-that-is-not-zero-sized). It applies to a field that each object stores, of a record that is not `ffi`; on a static field, a field of an `ffi` record or anything that is not a field it is SC143E. It takes no arguments (SC144E).
 
 ### `@layout(declared)`
 
