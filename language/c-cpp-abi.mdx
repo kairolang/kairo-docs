@@ -53,14 +53,14 @@ Two Kairo-specific guarantees strengthen the baseline:
 
 ### ABI stability across compiler stages
 
-Later compiler stages emit *more* information, not different information, so the ABI does not change:
+Tether adds information to what the compiler emits and changes none of it, so the ABI does not change:
 
-| Stage | Emits |
+| Compiler | Emits |
 |---|---|
-| Stage 1 (the current, self-hosted compiler) | Object code with mangled symbols, and `--emit-headers` headers. |
-| Stage 2 (planned) | The same, plus lifetime, aliasing, and ownership attributes derived from Tether analysis. |
+| Without Tether (the current, self-hosted compiler) | Object code with mangled symbols, and `--emit-headers` headers. |
+| With Tether (targeted for 0.5.0) | The same, plus lifetime, aliasing, and ownership attributes derived from Tether analysis. |
 
-Objects from either stage are ABI-compatible. Stage 2's additions give the C++ side more static checking, not a different layout.
+Objects from either compiler are ABI-compatible. Tether's additions give the C++ side more static checking, not a different layout.
 
 ---
 

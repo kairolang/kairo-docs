@@ -8,7 +8,7 @@ description: Transfer semantics, pointer aliasing, closure captures, and destruc
 # Ownership
 
 > [!WARNING]
-> Use after move is already an error (SC052E): see [Moves](/docs/language/moves/). The pointer-aliasing half of the ownership model is enforced by [Tether](/docs/language/tether/), which is not yet implemented. Tether development begins at **Stage 2** of the compiler roadmap, and this page describes that design. See [Tether](/docs/language/tether/) for the implementation timeline.
+> Use after move is already an error (SC052E): see [Moves](/docs/language/moves/). The pointer-aliasing half of the ownership model is enforced by [Tether](/docs/language/tether/), whose design and implementation are specified: it is implemented after the compiler stabilizes, targeted for 0.5.0. This page describes that design. See [Tether](/docs/language/tether/) for the details.
 
 Kairo's ownership model governs how values are created, transferred, borrowed, and destroyed. It works in conjunction with [Tether](/docs/language/tether/) to provide memory safety without lifetime annotations and without a separate reference type.
 
@@ -236,7 +236,7 @@ When Tether proves that two pointers do not alias (point to different allocation
 
 ## Smart Pointer Promotion and Aliasing
 
-`std::Unique`, `std::Shared` and `std::Weak` are not in the standard library in %RELEASE% (naming one is R021E), and Tether is not in this release. The examples below show the intended design.
+`std::Unique`, `std::Shared` and `std::Weak` are not in the standard library in %RELEASE% (naming one is R021E), and Tether is implemented after the compiler stabilizes, targeted for 0.5.0. The examples below show the specified design.
 
 When a heap pointer needs ownership semantics, the aliasing pattern determines which [smart pointer](/docs/language/pointers/#smart-pointer-promotion) type Tether names in the fix. Tether does not change the type unless `-ftether-writes` is set. See [Tether Ownership and Promotion](/docs/language/tether-promotion/#ownership-and-promotion).
 

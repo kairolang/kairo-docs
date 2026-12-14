@@ -32,7 +32,7 @@ Every feature in the language reference is part of Kairo 1.0. This table gives e
 | [Lane vectors](/docs/language/lane-vectors/) and `@target` | Experimental | The gaps are listed on this page |
 | [`std::sys`](/docs/library/sys/) | Experimental | A preview: its API may still change |
 | UEFI, BIOS and bare-metal x86 targets, and `wasm32-wasip2` | Experimental | Tested by booting or running them; see the target notes below |
-| [Tether](/docs/language/tether/), the lifetime and memory-safety analysis | Planned | Move checking is already in place |
+| [Tether](/docs/language/tether/), the lifetime and memory-safety analysis | Planned | Specified; implemented after the compiler stabilizes, targeted for 0.5.0. Move checking is already in place |
 | Virtual interfaces (calls through `*Iface`) | Planned | |
 | `await`, `spawn` and `thread` | Planned | An `async` function compiles as an ordinary one |
 | [Attribute macros](/docs/language/attributes/#defining-attributes) | Planned | The definition parses; a use is SC116E |
@@ -47,7 +47,7 @@ The builtin library is the move-only rewrite: `string`, `[T]`, `{K: V}` and `{T}
 
 Not built yet:
 
-- [Tether](/docs/language/tether/), the lifetime and memory-safety analysis, is Stage 2 work. Using a moved-from value is already an error, including a moved field, a value moved by a function you call (a call through an interface, a virtual method, a function value or a closure is not read), and a value a C++ function moves out of a reference. Not seen yet: a move made through a second pointer to the same object, a move by a user-defined operator, and a field whose type is a generic parameter. The rest of Tether's checks come later.
+- [Tether](/docs/language/tether/), the lifetime and memory-safety analysis, is specified; it is implemented after the compiler stabilizes, targeted for 0.5.0. Using a moved-from value is already an error, including a moved field, a value moved by a function you call (a call through an interface, a virtual method, a function value or a closure is not read), and a value a C++ function moves out of a reference. Not seen yet: a move made through a second pointer to the same object, a move by a user-defined operator, and a field whose type is a generic parameter. The rest of Tether's checks come with it.
 - Virtual interfaces (calls through `*Iface`) and the async expressions (`await`, `spawn`, `thread`) are not compiled. An `async` function or closure is accepted and compiles as an ordinary one.
 - The parser still hands some malformed input to later passes as ordinary nodes. Poison nodes for invalid syntax, and fully safe pointers through the compiler's own AST, are scheduled before 0.3.5.
 - Incremental compilation phase 2 (reusing work inside a changed file's neighbours) is planned for a later release.
@@ -187,7 +187,7 @@ A raw pointer cast to a non-null safe pointer (`unsafe (u as *T)`) is not checke
 
 ## Not in This Release
 
-- [Tether](/docs/language/tether/), Kairo's memory-safety system, is not part of this release. Using a moved-from value is already a compile error; the rest of Tether's checks come later. Its analysis-level attributes, [`@strict` and `@relaxed`](/docs/language/attributes-builtin/#strict-and-relaxed), are rejected as unknown attributes (SC145E).
+- [Tether](/docs/language/tether/), Kairo's memory-safety system, is specified; it is implemented after the compiler stabilizes, targeted for 0.5.0, so it is not part of this release. Using a moved-from value is already a compile error; the rest of Tether's checks come with Tether. Its analysis-level attributes, [`@strict` and `@relaxed`](/docs/language/attributes-builtin/#strict-and-relaxed), are rejected as unknown attributes (SC145E).
 - Some generic code is checked less strictly than it will be in 1.0.
 - The standard library is minimal: printing goes through `std::io::println`.
 - The `os` library binds each platform's C interfaces directly, under their C names and signatures. There is no portable layer over it in this release.

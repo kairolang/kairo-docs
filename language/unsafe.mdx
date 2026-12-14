@@ -101,7 +101,7 @@ Calling a C/C++ function does not by itself require an `unsafe` block, whatever 
 | `std::weak_ptr<T>` | No |
 | Raw pointers (`T*`, `void*`) | No: `unsafe &x` makes the argument anywhere; a cast such as `p as unsafe *T` needs an unsafe context |
 
-C++ smart pointers are imported class templates (`cxx::std::unique_ptr<i32>` is the C++ type itself), and `.get()` returns an `unsafe *T`. They are not mapped to Kairo pointer types: that mapping is part of [Tether](/docs/language/tether-internals/#cc-interop), which is not in this release (see the [coverage matrix](/docs/language/c-cpp/#coverage-matrix)).
+C++ smart pointers are imported class templates (`cxx::std::unique_ptr<i32>` is the C++ type itself), and `.get()` returns an `unsafe *T`. They are not mapped to Kairo pointer types: that mapping is part of [Tether](/docs/language/tether-internals/#cc-interop), which is implemented after the compiler stabilizes, targeted for 0.5.0 (see the [coverage matrix](/docs/language/c-cpp/#coverage-matrix)).
 
 See [C/C++ Interop](/docs/language/c-cpp/) for the full FFI model.
 

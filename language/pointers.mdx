@@ -188,7 +188,7 @@ for var *it = first; it != last; ++it { sum += *it }   // 6
 
 A pointer to `void` has no element size and cannot be stepped. A nullable pointer (`*T?`) must be checked first.
 
-A safe pointer must always stay within its allocation or exactly one past its end. Forming one outside that range (`&arr[0] - 1`, `&arr[0] + 5`) is a compile error (SC363E, below) when the offset is a constant. A runtime offset is unchecked: the runtime check is planned with Tether, and a predicate that does it is never run on elements ahead of a scan. See [Forming versus dereferencing](/docs/language/tether-bounds/#forming-versus-dereferencing-and-one-past-the-end).
+A safe pointer must always stay within its allocation or exactly one past its end. Forming one outside that range (`&arr[0] - 1`, `&arr[0] + 5`) is a compile error (SC363E, below) when the offset is a constant. A runtime offset is unchecked: the runtime check comes with Tether (targeted for 0.5.0), and a predicate that does it is never run on elements ahead of a scan. See [Forming versus dereferencing](/docs/language/tether-bounds/#forming-versus-dereferencing-and-one-past-the-end).
 
 Pointer-to-pointer arithmetic (`p1 - p2`) is not permitted on safe pointers use `unsafe *T` for that.
 
@@ -330,7 +330,7 @@ See [Tether](/docs/language/tether/) for how allocation interacts with lifetime 
 |---|---|
 | `==` | Compares addresses do both pointers point to the same location? |
 | `!=` | Negation of `==` |
-| `<` `<=` `>` `>=` | Address order. On safe pointers, both operands must point into the same allocation (one-past included); otherwise it is a compile error (planned with Tether; not diagnosed today) |
+| `<` `<=` `>` `>=` | Address order. On safe pointers, both operands must point into the same allocation (one-past included); otherwise it is a compile error (diagnosed with Tether, targeted for 0.5.0; not diagnosed in %RELEASE%) |
 | `===` | Null-aware equality on nullable pointers (`*T?`): true when both are non-null and the values they point to are equal (one level: on `(**T)?` it compares the `*T` addresses) |
 
 ```kairo

@@ -50,8 +50,8 @@ A built-in attribute is one the compiler handles itself, with no `macro @name` d
 | [`@set_scoped_allocator(A)`](#set_scoped_allocator) | function, block, class, struct | `A`: an allocator type | Allocations in the body (or the object) come from `A` |
 | [`@cxx::new`, `@cxx::delete`](#cxxnew-and-cxxdelete) | expression | none | C++'s own `new` and `delete` |
 | [`@export("name")`](#export) | free function | one string: a C identifier | Also define the function as the C function `name`; on WebAssembly, export it under `name` |
-| [`@strict`](#strict-and-relaxed) | any declaration | none | Not implemented: rejected as an unknown attribute (SC145E). Planned: Tether analyzes it in strict mode and borrow-checks the variable or type |
-| [`@relaxed`](#strict-and-relaxed) | any declaration | none | Not implemented: rejected as an unknown attribute (SC145E). Planned: Tether analyzes it at the default level (all epoch checks, proven-safe mutable aliasing) |
+| [`@strict`](#strict-and-relaxed) | any declaration | none | Rejected as an unknown attribute (SC145E) until Tether is implemented (0.5.0). Specified: Tether analyzes it in strict mode and borrow-checks the variable or type |
+| [`@relaxed`](#strict-and-relaxed) | any declaration | none | Rejected as an unknown attribute (SC145E) until Tether is implemented (0.5.0). Specified: Tether analyzes it at the default level (all epoch checks, proven-safe mutable aliasing) |
 | [`@set_global_allocator(A)`](#set_global_allocator) | a line of its own at file scope | `A`: an allocator type | The program's global allocator is `A` |
 | [`@set_file_target("...")`](#target-and-set_file_target) | a line of its own, the first item of a file | one string of CPU feature names | Build every function of the file with extra CPU features |
 | [`@init_priority(N)`](#init_priority) | variable at file or module scope | `N`: an integer literal, 401 to 65534 | Initializes the global ahead of those with a larger `N` or none |
@@ -794,7 +794,7 @@ See [Using Kairo in C++](/docs/language/c-cpp-exposing/#c-names-export) and, for
 ### `@strict` and `@relaxed`
 
 > [!WARNING]
-> Tether is not yet implemented. The current compiler is **Stage 1**; Tether development begins at **Stage 2**. These attributes describe the intended design.
+> Tether's design and implementation are specified. It is implemented after the compiler stabilizes, targeted for 0.5.0. These attributes describe that design.
 
 Neither attribute is implemented: the compiler rejects `@strict` and `@relaxed` as unknown attributes (SC145E), with a fix-it that removes them. The table below is the planned meaning.
 
