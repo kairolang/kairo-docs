@@ -114,6 +114,8 @@ fn main() {
 }
 ```
 
+A `void` parameter can have a default, `()`. The default runs once for each call that leaves the argument out. As for any parameter, a `void` parameter with a default that comes before a required one is skipped by naming the later argument: `fn h(a: void = (), x: i32)` is called as `h(x: 4)`, and `h(4)` is SC021E because positional arguments bind in the written signature. A zero-sized value other than `()` is not a default for a `void` parameter (SC028E).
+
 ## Named arguments
 
 Arguments can be passed by name at the call site. Positional arguments must come before named arguments, matching C++ conventions:

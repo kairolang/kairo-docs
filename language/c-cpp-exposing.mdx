@@ -151,6 +151,8 @@ A module that defines nothing (only comments, or only [`pub import` re-exports](
 
 An `ffi "c"` function's `fn` parameters and result are raw function pointers whether or not they are written `unsafe fn`, because C passes and expects a plain function pointer. A Kairo caller can pass a named function or a closure that captures nothing; passing a capturing closure is a compile error.
 
+A default argument is a default argument in C++ as well, except that a `void` parameter and every parameter before it take no default there. `fn g(x: i32 = 1, a: void = (), y: i32 = 2)` is `g(signed int x, ::__kairo_unit a, signed int y = ...)`: a C++ caller passes the `void` parameter and every parameter before it, and a parameter after the last `void` one keeps its default. A Kairo caller gets every default.
+
 A struct or class that declares no constructor and has a field that may stay unset (a `bool`, a mask, a safe pointer `*T`, or a record or an array of these) has no default constructor in C++. Build it with the constructor that takes each such field, a base that may stay unset first and whole. A generic record whose argument alone leaves a field unset, and a C-linkage struct, keep the default constructor.
 
 ### C names: `@export`
