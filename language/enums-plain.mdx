@@ -103,7 +103,7 @@ For untagged memory overlays where you manage the active member yourself, use [U
 
 ## Casting
 
-Plain enum values can be [cast](/docs/language/casting/#plain-enums) to an integer type and back. A closed enum without `derives` casts to any integer type that holds every one of its values, and an integer casts back from the enum's own underlying type:
+Plain enum values can be [cast](/docs/language/casting/#plain-enums) to an integer type and back. A closed enum without `derives` casts to any integer type that holds every one of its values, and any integer type casts back into it, checked against its variants. An enum with `derives`, or an `@open` one, casts back only from its exact underlying type:
 
 ```kairo
 enum Direction { North, East, South, West }
@@ -113,6 +113,8 @@ fn main() -> i32 {
     var raw = dir as u8            // 0
 
     var back = raw as Direction    // Direction::North
+    var wide: u64 = 2
+    var south = wide as Direction  // Direction::South
     return 0
 }
 ```
