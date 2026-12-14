@@ -30,7 +30,7 @@ Vector, HashMap, HashSet, slices and the Hash interface.
 | [`extend HashSet<T> requires T impl Copyable`](#extend-hashsett-requires-t-impl-copyable) | Deep. The index is copied as bytes: element order and positions are the same, so nothing is hashed. |
 | [`extend HashSet<T> impl FromIterator<T>`](#extend-hashsett-impl-fromiteratort) |  |
 | [`extend HashSet<T> impl Default`](#extend-hashsett-impl-default) |  |
-| [`SliceIter`](#sliceiter) | The elements of a slice by pointer, from either end. |
+| [`SliceIter`](#sliceiter) | What `Slice::iter()` returns. |
 | [`extend SliceIter<T> impl DoubleEnded`](#extend-sliceitert-impl-doubleended) |  |
 | [`extend SliceIter<T> impl ExactSize`](#extend-sliceitert-impl-exactsize) |  |
 | [`extend SliceIter<T> impl PointerItems`](#extend-sliceitert-impl-pointeritems) |  |
@@ -859,8 +859,6 @@ extend <T impl Hash> HashSet<T> impl Default
 ```kairo
 class <T> SliceIter
 ```
-
-The elements of a slice by pointer, from either end.
 
 What `Slice::iter()` returns. It is two pointers: it copies freely, owns
 nothing, and is valid while the slice's elements are. It knows how many

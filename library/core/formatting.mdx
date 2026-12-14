@@ -326,7 +326,7 @@ inline fn put_f32(self, v: f32, spec: u64)
 ```
 
 Appends an `f32` hole via the runtime formatter (rt/fmt.h), honouring the sign bit of
--0.0 and NaN. Precision, width, fill and alignment come from `spec`; the `e` base selects
+-0.0 (a NaN prints as nan whatever its sign). Precision, width, fill and alignment come from `spec`; the `e` base selects
 exponent form, `E` with the upper flag. With `spec == 0` it writes the shortest round-trip
 digits in place.
 
@@ -337,7 +337,7 @@ inline fn put_f64(self, v: f64, spec: u64)
 ```
 
 Appends an `f64` hole via the runtime formatter (rt/fmt.h), honouring the sign bit of
--0.0 and NaN. Precision, width, fill and alignment come from `spec`; the `e` base selects
+-0.0 (a NaN prints as nan whatever its sign). Precision, width, fill and alignment come from `spec`; the `e` base selects
 exponent form, `E` with the upper flag. With `spec == 0` it writes the shortest round-trip
 digits in place.
 
