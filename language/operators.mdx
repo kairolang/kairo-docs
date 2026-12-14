@@ -264,8 +264,8 @@ The non-null equivalents follow the same pattern without the safety check:
 
 | Keyword | Return type | Description |
 |---|---|---|
-| `sizeof T` | `usize` | Size of type `T` in bytes |
-| `alignof T` | `usize` | Alignment requirement of type `T` in bytes |
+| `sizeof T`, `sizeof e` | `usize` | Size in bytes of type `T`, or of the type of the expression `e`, which is not evaluated (`sizeof s.b`, `sizeof *p`, `sizeof f()`). For a runtime-sized array, the length times the element size, read at run time |
+| `alignof T`, `alignof e` | `usize` | Alignment requirement in bytes of type `T` or of the type of the expression `e`, which is not evaluated |
 | `offsetof S.f` | `usize` | Byte offset of field `f` in struct `S`; a constant, usable in `eval` |
 | `offsetof e.f`, `offsetof p->f` | `unsafe *F` | Pointer to field `f` of that object; nothing is read |
 | `typeof expr` | Context-dependent | Type identity see below |
