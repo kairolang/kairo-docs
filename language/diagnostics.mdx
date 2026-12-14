@@ -792,7 +792,7 @@ struct S {      // warning OPT003W: 'S' is 24 bytes; ordered by alignment it wou
 }
 ```
 
-An enum is as large as its widest payload, so a payload is reported only when reordering lowers that maximum. Not reported: a union, an `@packed` record, an `ffi` or imported record, a generic record, a class with a base or a virtual method, a record with a field whose size is not known, and library code.
+An enum is as large as its widest payload, so a payload is reported only when reordering lowers that maximum. Not reported: a union, an `@packed` or `@pack(N)` record, a record with a `@bitfield` field, an `ffi` or imported record, a generic record, a class with a base or a virtual method, a record with a field whose size is not known, and library code.
 
 **Fix:** declare the fields in the order the note lists.
 
@@ -1556,6 +1556,91 @@ A note points at the parameter whose length the argument does not match.
 C's ABI passes an array as its pointer alone. A direct call to such a function checks the argument's length at the call, where the length is known. A `fn` value of it would call through C's ABI with no length to check, so the function cannot be read as a value.
 
 **Fix:** Call the function directly, or wrap the call in a Kairo function and use that as the value.
+
+
+---
+
+## Layout Attributes
+
+### SC474E: '@bitfield' on a field whose type cannot be a bit-field
+
+`@bitfield(N)` stores a field in N bits. Only a field of an integer type, `bool` or a plain enum (one without payloads) can be stored that way: a float, a string, a pointer, a record or an enum with payloads has no value that fits in part of a byte.
+
+```kairo
+struct S {
+    @bitfield(3) var f: f32     // error: '@bitfield' needs a field of integer, 'bool' or plain enum type
+}
+```
+
+**Fix:** Change the field's type to an integer, `bool` or plain enum, or remove the attribute.
+
+### SC475E: address of a '@bitfield' field
+
+A `@bitfield(N)` field shares its bytes with the fields next to it and may start in the middle of a byte, so it has no address. `&s.f`, `const &s.f`, `unsafe &s.f`, `offsetof` of it, and passing it as an `@inout` argument (`g(&s.f)`) all need one.
+
+```kairo
+struct S {
+    @bitfield(3) var f: u8
+}
+
+fn bump(@inout x: u8) { x += 1 }
+
+fn main() -> i32 {
+    var s = S()
+    bump(&s.f)                  // error: 'f' is a '@bitfield' field and has no address
+    return 0
+}
+```
+
+**Fix:** Copy the value into a local, work on the local, and store it back: `var v = s.f; bump(&v); s.f = v`. Reading and assigning the field (`s.f += 1`) need no address.
+
+### SC476E: layout attributes that cannot be combined
+
+Some layout attributes have no defined meaning together on one declaration:
+
+- `@packed` with `@pack(N)` on one record: both cap every member's alignment, at 1 and at N,
+  and the two caps contradict each other;
+- `@bitfield(N)` with `@align(N)` on one field: a bit-field takes bits of a storage unit
+  and has no alignment of its own.
+
+`@packed @align(N)` is not one of them: its members are packed and the record is aligned at N.
+
+```kairo
+@packed @pack(4)
+struct P {                      // error: '@pack' cannot be combined with '@packed' on one record
+    var a: u8
+    var b: u32
+}
+```
+
+**Fix:** Keep one of the two attributes: `@packed` caps the members at 1, `@pack(N)` at N.
+
+### SC477E: a layout attribute on a record whose layout Kairo cannot shape
+
+`@pack(N)` above 1 and `@bitfield(N)` change how a record's fields are laid out, and the compiler works out that layout itself, so `sizeof`, `alignof` and `offsetof` give the sizes and offsets the program has, on every target. It cannot do that for every record:
+
+- `@pack(N)` with N above 1 on a generic record, a class with a base or a virtual method,
+  or a record with a field whose alignment is not known where the record is declared;
+- `@bitfield(N)` on a field of a generic record or of a class with a base or a virtual
+  method;
+- `@bitfield(N)` in an `@pack(M)` record when the field's type is aligned above M: the two
+  C++ ABIs place such a field differently.
+
+`@pack(1)` is `@packed`, which has none of these limits.
+
+```kairo
+@pack(2)
+struct <T> Box {                // error: '@pack(2)' cannot cap the members of a generic record
+    var v: T
+}
+
+@pack(2)
+struct R {
+    @bitfield(3) var a: u32     // error: '@bitfield' is not supported on a field of an '@pack(2)' record
+}
+```
+
+**Fix:** Use `@packed`, a field type aligned to M or less in an `@pack(M)` record, or move the packed fields into a struct of their own that is not generic and has no base.
 
 ---
 

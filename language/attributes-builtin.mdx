@@ -16,6 +16,8 @@ A built-in attribute is one the compiler handles itself, with no `macro @name` d
 |---|---|---|---|
 | [`@packed`](#packed-and-align) | class, struct, union | none | Remove padding between members |
 | [`@align(N)`](#packed-and-align) | class, struct, union, field, variable | `N`: a power of two | Raise the minimum alignment to `N` bytes |
+| [`@pack(N)`](#packn) | class, struct, union | `N`: a power of two | Cap every member's alignment at `N` bytes |
+| [`@bitfield(N)`](#bitfieldn) | field of an integer, bool or plain enum type | `N`: 1 to the type's width in bits | Store the field in `N` bits |
 | [`@overlap`](#overlap) | field | none | Mark a zero-sized field that shares storage with the next field |
 | [`@layout(declared)`](#layoutdeclared) | class, struct, enum with payloads | `declared` | Keep the fields in declared order |
 | [`@layout(c)`](#layoutc) | struct | `c` | Keep the fields in declared order; every field must be plain data |
@@ -87,7 +89,33 @@ The layout the compiler computes for `sizeof` and `alignof` in a declaration-sco
 
 See [Classes](/docs/language/classes/#memory-layout-and-allocation) and [Structures](/docs/language/structures/#memory-layout) for layout details.
 
-`@packed` and `@align` keep the declared field order.
+`@packed`, `@align`, `@pack(N)` and `@bitfield(N)` keep the declared field order.
+
+### `@pack(N)`
+
+`@pack(N)` caps every member's alignment at `N` bytes, as `#pragma pack(N)` does. `N` is a power-of-two literal up to 2<sup>28</sup>; any other argument is SC144E. `@pack(1)` is `@packed`, so `@pack(1) @align(N)` means the same as `@packed @align(N)`. A field's own `@align` raises its alignment above the cap. The cap applies to zero-sized fields too. `@packed` and `@pack(N)` on one record are SC476E, because they are two caps.
+
+```kairo
+@pack(2) struct P2 { var a: u8; var b: u32; var c: u8; var d: u64 }   // b at 2, d at 8; sizeof 16, alignof 2
+@pack(4) struct P4 { var a: u8; var b: u64; var c: u16; var d: u32 }   // sizeof 20, alignof 4
+@pack(2) @align(4) struct PA { var a: u8; var b: u32 }                  // sizeof 8, alignof 4
+```
+
+`@pack(N)` above 1 is SC477E on a generic record, a class with a base or a virtual method, and a record with a field whose alignment the compiler does not know. The record keeps its declared field order.
+
+### `@bitfield(N)`
+
+`@bitfield(N)` stores a field in `N` bits. The field's type is an integer, `bool` or a plain enum (SC474E), and `N` runs from 1 to the type's width in bits, which is 1 for `bool` (SC144E). It applies only to a per-object field of a class, struct or union: not a `static`, `const` or `eval` field (SC143E), and not with `@align` (SC476E). A store keeps the low `N` bits of the value; reads and compound assignment (`s.f += 1`) work as on any field.
+
+A bit-field has no address. `&s.f`, `const &s.f`, `unsafe &s.f`, `offsetof` of it, and passing it as an `@inout` argument are SC475E; copy the value into a local first.
+
+The layout follows the target's C++ ABI. On Itanium targets (Linux, macOS, the BSDs, MinGW, WebAssembly) a bit-field starts at the next free bit unless it would cross a storage unit of its type's alignment, and in a `@packed` record it never moves. On MSVC a bit-field shares the open unit only when its type has the same size and there is room; otherwise it starts a new unit of its type's size, at the type's alignment. `sizeof`, `alignof` and `offsetof` report the target's layout:
+
+```kairo
+struct S { @bitfield(4) var a: u8; @bitfield(4) var b: u16; var c: u8 }   // sizeof 2 on Itanium, 6 on MSVC
+```
+
+A bit-field in a generic or derived record, in a record that also holds a zero-sized field, or in a `@pack(N)` record when its type is aligned above `N`, is SC477E. The record keeps its declared field order.
 
 ### `@overlap`
 

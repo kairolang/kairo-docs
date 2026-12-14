@@ -123,7 +123,7 @@ Every module can emit a C++ header, the files given on the command line included
 
 A header contains the module's [`pub` declarations](/docs/language/modules/#visibility-on-top-level-declarations) in their canonical namespaces (a header has no including file to check, so it never carries `prot` ones), declarations only: class layouts, function signatures, enum definitions. Function bodies are in the module's object file; you compile the module with Kairo and link the result. A header `#include`s the headers of modules its layouts depend on and forward-declares everything else, so including one module does not drag in the tree.
 
-The members of a record are declared in the order the compiler stores them, which for most records is the order that leaves the least padding, not the written one (a record that is `ffi "c"`, `@packed`, `@align` or `@layout(declared)` keeps its written order). Use members by name: a positional brace-init from C++ follows the stored order.
+The members of a record are declared in the order the compiler stores them, which for most records is the order that leaves the least padding, not the written one (a record that is `ffi "c"`, `@packed`, `@align`, `@pack(N)`, `@layout(declared)` or has a `@bitfield` field keeps its written order). Use members by name: a positional brace-init from C++ follows the stored order.
 
 A module that defines nothing (only comments, or only [`pub import` re-exports](/docs/language/imports/#re-export-pattern)) produces no object file and no header. C++ code that would include the header of a re-export-only module includes the headers of the modules it re-exports instead.
 

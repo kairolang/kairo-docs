@@ -349,7 +349,7 @@ Tuples can be destructured; see [Variables](/docs/language/variables/#destructur
 
 ## Memory Layout
 
-Struct layout follows the platform's C++ ABI padding and alignment rules. The compiler stores the fields in the order that leaves the least padding (by alignment, then size, widest first; fields that tie keep their declared order), so `sizeof`, `alignof` and field addresses report the stored layout, not the written one. Initializers, defaults, patterns and destruction keep declared order. A struct keeps its declared order when it is `ffi`, `@packed`, `@align`, holds a field with a constructor or a destructor, or is `@layout(declared)` or `@layout(c)`. Control layout with [attributes](/docs/language/attributes-builtin/#layout):
+Struct layout follows the platform's C++ ABI padding and alignment rules. The compiler stores the fields in the order that leaves the least padding (by alignment, then size, widest first; fields that tie keep their declared order), so `sizeof`, `alignof` and field addresses report the stored layout, not the written one. Initializers, defaults, patterns and destruction keep declared order. A struct keeps its declared order when it is `ffi`, `@packed`, `@align`, `@pack(N)`, has a `@bitfield` field, holds a field with a constructor or a destructor, or is `@layout(declared)` or `@layout(c)`. Control layout with [attributes](/docs/language/attributes-builtin/#layout):
 
 ```kairo
 @packed
