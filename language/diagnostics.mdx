@@ -1470,6 +1470,85 @@ fn <T> per() -> usize {
 }
 ```
 
+
+---
+
+## Runtime-Sized Arrays
+
+### SC406W: a 'const' length makes a runtime array
+
+An array length is a compile-time value only when it is an integer literal, an `eval` constant, a generic value parameter, or an expression over those. A `const` holds its value at run time, so `[T; C]` with a `const C` is a runtime array: its length is read when the declaration runs, it does not bind to a `[T; 4]` parameter, and its storage is chosen at run time (the compiler still gives it fixed storage when it knows the value).
+
+A note points at the 'const' declaration the length reads.
+
+**Fix:** Declare the constant `eval` for a fixed array (the fix-it does), or keep `const` when a runtime array is what was meant.
+
+### SC407E: array length or repeat count is not an integer
+
+The length of an array type, `[T; n]`, and the count of a repeat literal, `[x; n]`, are integers of any integer type. A length read at run time is converted to `usize` when the declaration runs, and a negative one stops the program.
+
+**Fix:** Write an integer expression, converting with `as` where the value is another type.
+
+### SC408E: repeat literal copies a value that is not Copyable
+
+A repeat literal evaluates its element expression once per element. When that expression is a place (a variable, a field), each element is a copy of it, so its type must be `Copyable`.
+
+**Fix:** Write an expression that builds a new value, `[Conn(); 3]`, which is evaluated three times; or make the type copyable.
+
+### SC409E: parameter length names a later parameter
+
+The length of a runtime-array parameter, `[T; n]`, is evaluated from the arguments when the function is entered, in parameter order, and the argument's length is checked against it. A length can therefore read only the parameters before it and compile-time values.
+
+A note points at the parameter whose length names the later parameter.
+
+**Fix:** Move the length parameter before the array.
+
+### SC410E: 'typeof' of a runtime array declares a variable
+
+All runtime arrays of one element type are one type; the length belongs to each array object. `typeof a` over a runtime array names that type with no length, so a variable declared with it would have no length to be built with.
+
+**Fix:** Write the length out: `var b: [u8; a.size()]`.
+
+### SC413E: runtime array deduced as a generic argument
+
+A generic function is instantiated once per argument type, and every instance needs the size of its types at compile time. A runtime array's length is known only when its declaration runs, so a parameter whose type is a generic parameter cannot take one.
+
+A note points at the generic parameter that takes its type from the argument.
+
+**Fix:** Take a slice of the element type, `[T;]`: a runtime array converts to one with no copy.
+
+### SC414E: fixed and runtime arrays bound without 'as'
+
+A runtime array's length is known at run time, a fixed array's at compile time. Neither binds to the other implicitly, in either direction: a parameter, an initializer or an assignment of the other kind needs `as`, which compares the lengths and throws `ArraySizeError` when they differ.
+
+**Fix:** Convert with `w as [i32; 3]`, inside a `try` that catches `ArraySizeError`.
+
+### SC415E: pointer to a runtime array
+
+A pointer is one address. A runtime array's length belongs to the array object, so a pointer to one could not say how many elements it reaches.
+
+**Fix:** Take a slice, `[u8;]`, which carries the address and the length.
+
+### SC416E: runtime array held as a value
+
+A runtime array lives in the scope that declares it; it is not copied, moved or returned. A tuple member, a nullable, and an element or key of a vector, map or set are values, so none of them can be a runtime array.
+
+**Fix:** Hold the elements in a vector, `[u8]`, or keep the array as a local and pass a slice.
+
+### SC417E: constant argument length differs from the parameter's
+
+A runtime-array parameter's length is evaluated from the arguments when the function is entered, and an argument of another length stops the program there. When both lengths are constants at a direct call, that stop would happen on every run, so the call does not compile.
+
+A note points at the parameter whose length the argument does not match.
+
+**Fix:** Pass the length the array has, `sum(3, v)`, or `v.size()`.
+
+### SC418E: 'ffi "c"' function with a runtime array parameter used as a value
+
+C's ABI passes an array as its pointer alone. A direct call to such a function checks the argument's length at the call, where the length is known. A `fn` value of it would call through C's ABI with no length to check, so the function cannot be read as a value.
+
+**Fix:** Call the function directly, or wrap the call in a Kairo function and use that as the value.
+
 ---
 
 ## Not Yet Supported
