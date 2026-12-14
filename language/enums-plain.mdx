@@ -73,7 +73,7 @@ A combination no variant names (`Read | Execute`, 5 above) is not a value of a [
 
 ## Underlying Type
 
-A closed enum without `derives` is stored in the narrowest unsigned integer that holds every variant's value: `u8` when none is above 255, `u16` up to 65535, `u32` above that. An `@open` enum is `u32`. A variant whose value does not fit `u32` is [SC128E](/docs/language/diagnostics/#sc128e-an-enum-discriminant-does-not-evaluate-or-does-not-fit), and the note names the type to write after `derives` (`enum Big derives u64 { ... }`). No enum is stored wider than `u32` unless `derives` names a wider type.
+A closed enum without `derives` is stored in the narrowest unsigned integer that holds every variant's value: `u8` when none is above 255, `u16` up to 65535, `u32` above that. An `@open` enum is `u32`. A variant whose value does not fit `u32` is [SC128E](/docs/language/diagnostics/#sc128e-an-enum-discriminant-does-not-evaluate-or-does-not-fit), and the note names the type to write after `derives` (`enum Big derives u64 { ... }`). No enum is stored wider than `u32` unless `derives` names a wider type. A closed enum with one variant and no `derives` is zero-sized: `sizeof` is 0, and `as` reads its value, 0. It cannot be the parameter or result of an `@export` or `ffi "c"` function (SC369E); naming `derives u8` gives it a byte.
 
 Specify an explicit underlying type with `derives` followed by an integer type:
 

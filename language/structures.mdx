@@ -385,6 +385,17 @@ See [Pointers](/docs/language/pointers/) and [Tether](/docs/language/tether/) fo
 
 ---
 
+### Zero-sized structs
+
+A struct or class with no fields, and one whose fields are all zero-sized, takes no storage: `sizeof` is 0, a field of such a type adds nothing to its record, and an array of them is 0 bytes too. The same holds for a union with no fields and for `void`. Two zero-sized variables may share an address, so comparing their addresses is unspecified ([SC405W](/docs/language/diagnostics/#sc405w-an-address-comparison-of-two-zero-sized-objects)), and the address of a zero-sized field is its record's address plus its `offsetof`. `p + n` and `p[i]` over zero-sized elements stay where they are, and `p - q` is an error ([SC404E](/docs/language/diagnostics/#sc404e-a-pointer-difference-over-a-zero-sized-type)). A zero-sized type does not cross into C: a parameter, result or field of that type in an `@export` or `ffi "c"` function is SC369E.
+
+`offsetof` of a zero-sized field in a class with a base or a virtual method is [SC441E](/docs/language/diagnostics/#sc441e-offset-of-a-zero-sized-field-in-a-record-the-compiler-cannot-lay-out). A field after a field that is zero-sized and aligned above 1 in only some instances of a generic record is [SC442E](/docs/language/diagnostics/#sc442e-field-after-a-parameter-typed-field-zero-sized-and-over-aligned-in-this-instance).
+
+```kairo
+struct Marker { }
+struct Tagged { @overlap var m: Marker; var x: u8 }   // sizeof 1: 'm' takes no byte
+```
+
 ## Forward Declarations
 
 Structs can be forward-declared for use in [pointer types](/docs/language/pointers/) before the full definition is available:

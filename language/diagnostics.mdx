@@ -3172,6 +3172,52 @@ Each step of an `offsetof` path must stay inside one object. A step through a po
 
 **Fix:** Take the offset of the pointer or nullable field itself, or start a new `offsetof` at the pointee.
 
+### SC441E: offset of a zero-sized field in a record the compiler cannot lay out
+
+`offsetof S.f` is a constant the compiler computes from the record's layout. A zero-sized field's offset is where the layout rule puts it, which is also where its address is (`&s.f` is the address of `s` plus `offsetof S.f`). The compiler cannot compute that offset for a class with a base or a virtual method, or for a record with a field whose type's layout it does not know (a C or C++ record it imported).
+
+```kairo
+ffi "c" import "time.h"
+struct Marker { }
+struct Stamp { var t: tm; var m: Marker }
+var k = offsetof Stamp.m      // error: the layout of 'tm' is not known here
+```
+
+A note points at the zero-sized field whose offset was asked for.
+
+**Fix:** Take the offset through an object: `offsetof s.m` is the field's address, and subtracting the object's address gives the offset at run time.
+
+### SC442E: field after a parameter-typed field zero-sized and over-aligned in this instance
+
+A zero-sized field's offset is the offset so far rounded up to its alignment, and the next field follows from there. The backend does not move a field for a zero-sized one before it, so the compiler gives that field the alignment that puts it in place. A generic record has one definition for every instance, so this works only where the fields before it are zero-sized in every instance (`[T; 0]`, a zero-sized record). A field typed by a parameter may be zero-sized and aligned above 1 in one instance and hold bytes in another, where no one alignment for the next field is right in both: the instance where it is zero-sized and moves the next field is refused, where it is used.
+
+```kairo
+struct Al0 { var z: [u64; 0] }                 // zero-sized, aligned to 8
+struct <T> M { var x: u8; var m: T; var y: u8 }
+var a = M<Al0> { x: 1, y: 2 }                  // error at 'M<Al0>': 'y' is at offset 8
+var b = M<u64> { x: 1, y: 2 }                  // fine
+```
+
+A note points at the zero-sized field before the misplaced field, and says its alignment.
+
+**Fix:** Put the parameter-typed field last, or give the field after it that alignment (`@align(8)` above).
+
+### SC443E: '@overlap' on a field that is not zero-sized
+
+`@overlap` marks a zero-sized field that shares storage with the next field. The layout already gives every zero-sized field no byte of its own, so on such a field the attribute states what the layout does and changes nothing. It never moves a field that takes bytes: on a field with a size, or one that is zero-sized only in some instances of a generic record, it is an error.
+
+```kairo
+struct Marker { }
+struct R {
+    @overlap var m: Marker    // ok: 'm' is zero-sized
+    @overlap var x: u32       // error: 'x' has size 4
+}
+```
+
+A note points at the field the attribute is on.
+
+**Fix:** Remove `@overlap` from the field.
+
 ### SC466E: a partial specialization never names one of its generic parameters
 
 Every generic parameter of a partial specialization must appear in its pattern, directly or inside another argument, so an argument list can bind it. A parameter the pattern never names is never deduced and the specialization would never be selected.
